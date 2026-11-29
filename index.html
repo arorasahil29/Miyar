@@ -278,6 +278,10 @@ body.exporting .fc-what{grid-template-columns:260px minmax(0,1fr)!important}
 .det{display:flex;flex-direction:column;gap:10px;min-width:0}
 .det-head{display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap}
 .det-title{flex:1;min-width:240px}
+.det-spark{width:250px;height:84px;flex:none}
+.det-show{display:flex;flex-direction:column;gap:6px;flex:none}
+.det-play{background:linear-gradient(135deg,var(--accent),var(--s3));color:#fff;border-color:transparent;font-weight:600}
+@media (max-width:820px){ .det-spark{width:100%} .det-show{flex-direction:row} }
 .det-k{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:600}
 .det-title h2{font-family:var(--f-head);font-size:20px;font-weight:600;margin:2px 0 4px;color:var(--ink)}
 .det-title h2 b{font-family:var(--f-head);color:var(--accent);margin-left:6px}
@@ -760,7 +764,7 @@ const store = {
 
 /* Version and build. The secured build (tools/build-secure.mjs) marks itself with <meta name="miyar-build" content="secure">,
    serves every library and font from its own folder, and lists their SHA-384 hashes in #miyar-integrity. */
-const MIYAR_VERSION = '1.7.0';
+const MIYAR_VERSION = '1.8.0';
 const SECURE = document.querySelector('meta[name="miyar-build"]')?.content === 'secure';
 const INTEGRITY = (() => { try { return JSON.parse(document.getElementById('miyar-integrity')?.textContent || '{}'); } catch { return {}; } })();
 const BUILD_LABEL = `Miyar ${MIYAR_VERSION}${SECURE ? ' · secured build' : ''}`;
@@ -1302,6 +1306,8 @@ const IC = {
   radar:'<path d="M12 2l9.5 7-3.6 11H6.1L2.5 9z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 6l5.5 4.2-2.4 6.3H9l-2.2-6.8z"/>',
   sankey:'<rect x="2" y="3" width="3" height="8" rx="1"/><rect x="2" y="13" width="3" height="8" rx="1"/><rect x="19" y="3" width="3" height="11" rx="1"/><rect x="19" y="16" width="3" height="5" rx="1"/><path d="M5 4c7 0 7 0 14 1v6C12 10 12 10 5 10z" opacity=".4"/><path d="M5 14c7 0 7 3 14 3v3c-7 0-7-3-14-3z" opacity=".4"/>',
   map:'<path d="M3 6.5l5.5-2.5 7 2.5 5.5-2.5v13.5l-5.5 2.5-7-2.5L3 20z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 4v13.5M15.5 6.5V20" stroke="currentColor" stroke-width="1.6" opacity=".55"/><circle cx="12" cy="11" r="2.6"/>',
+  globe:'<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.2-3.8-8.5S9.4 5.9 12 3.5z" fill="none" stroke="currentColor" stroke-width="1.3" opacity=".6"/><rect x="10.6" y="6.5" width="2.8" height="6" rx=".6"/>',
+  map3d:'<path d="M2.5 15.5l9.5-4.5 9.5 4.5-9.5 4.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><rect x="6.5" y="9" width="2.4" height="6" rx=".5" opacity=".55"/><rect x="10.8" y="4" width="2.4" height="11" rx=".5"/><rect x="15.1" y="7.5" width="2.4" height="7.5" rx=".5" opacity=".75"/>',
   calendar:'<rect x="3" y="4" width="18" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 9h18" stroke="currentColor" stroke-width="1.6"/><rect x="6" y="12" width="3" height="3" rx=".5"/><rect x="10.5" y="12" width="3" height="3" rx=".5" opacity=".5"/><rect x="15" y="12" width="3" height="3" rx=".5"/><rect x="6" y="16.5" width="3" height="3" rx=".5" opacity=".5"/><rect x="10.5" y="16.5" width="3" height="3" rx=".5"/>',
   gauge:'<path d="M3.5 17a9 9 0 1 1 17 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" opacity=".35"/><path d="M3.5 17a9 9 0 0 1 12-10.4" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>',
   multicard:'<rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5" opacity=".55"/><rect x="3" y="13" width="8" height="7" rx="1.5" opacity=".55"/><rect x="13" y="13" width="8" height="7" rx="1.5"/>',
@@ -1330,6 +1336,8 @@ const TYPES = {
   radar:     {label:'Radar chart', wells:{dims:['Axes',1], legend:['Series',1], measures:['Value',1]}},
   sankey:    {label:'Sankey flow', wells:{dims:['Source',1], legend:['Target',1], measures:['Weight',1]}},
   map:       {label:'Map', wells:{dims:['Location',1], measures:['Size, then colour',2]}},
+  globe:     {label:'3D globe', wells:{dims:['Location',1], measures:['Height, then colour',2]}},
+  map3d:     {label:'3D map', wells:{dims:['Location',1], measures:['Height, then colour',2]}},
   calendar:  {label:'Calendar heatmap', wells:{dims:['Date',1], measures:['Value',1]}},
   gauge:     {label:'Gauge', noSelect:true, wells:{measures:['Value, then target',2]}},
   kpi:       {label:'KPI card', noSelect:true, wells:{measures:['Value',1], dims:['Trend axis (optional)',1]}},
@@ -1339,7 +1347,7 @@ const TYPES = {
   slicer:    {label:'Slicer', wells:{dims:['Field',1]}},
   text:      {label:'Text box', noSelect:true, wells:{}},
 };
-const CHART_TYPES = ['column','stacked','stacked100','bar','stackedbar','line','area','waterfall','pie','donut','treemap','sunburst','funnel','scatter','heatmap','histogram','boxplot','radar','sankey','map','calendar','gauge'];
+const CHART_TYPES = ['column','stacked','stacked100','bar','stackedbar','line','area','waterfall','pie','donut','treemap','sunburst','funnel','scatter','heatmap','histogram','boxplot','radar','sankey','map','globe','map3d','calendar','gauge'];
 const ICON = t => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${IC[t]}</svg>`;
 
 /* ============================== chart options ============================== */
@@ -1888,7 +1896,7 @@ function renderVisual(v, card){
   if (v.type === 'matrix') return renderMatrix(ev, body, v);
   if (v.type === 'slicer') return renderSlicer(ev, body);
   const BUILD = {column:cartesian, stacked:cartesian, stacked100:cartesian, bar:cartesian, stackedbar:cartesian, line:cartesian, area:cartesian,
-    waterfall, pie:categorical, donut:categorical, treemap:categorical, funnel:categorical, sunburst, scatter, heatmap, histogram, boxplot, radar, sankey, map, calendar, gauge};
+    waterfall, pie:categorical, donut:categorical, treemap:categorical, funnel:categorical, sunburst, scatter, heatmap, histogram, boxplot, radar, sankey, map, globe, map3d, calendar, gauge};
   let res;
   try { res = BUILD[v.type](ev); }
   catch (e){ console.error(e); res = {msg: 'This visual could not be drawn: ' + e.message}; }
@@ -1897,7 +1905,8 @@ function renderVisual(v, card){
   let c = old && !old.isDisposed() && body.contains(old.getDom()) ? old : null;
   if (!c){ drop(); body.innerHTML = '<div class="chart"></div>'; c = echarts.init($('.chart', body), null, {renderer:'canvas'}); }
   else { ['click', 'dblclick', 'contextmenu', 'mousedown', 'mouseup', 'globalout'].forEach(n => c.off(n)); }
-  c.setOption(res.opt, PLAY.on ? {notMerge: false} : true);
+  c.setOption(res.opt, PLAY.on && !res.gl ? {notMerge: false} : true);
+  res.gl ? GL.ids.add(v.id) : GL.ids.delete(v.id);
   const deeper = () => canDrill(v) && level(v) < v.dims.length - 1;
   c.on('click', p => {
     if (lpFired){ lpFired = false; return; }
@@ -2361,7 +2370,7 @@ function tickerItems(){
   if (!heads.length) heads = [{m: {f: RECORDS, agg: 'count'}, label: 'Rows', low: false}];
   const dims = [];
   for (const v of p.visuals){
-    if (!['bar', 'column', 'stacked', 'stackedbar', 'donut', 'pie', 'treemap', 'funnel', 'waterfall', 'slicer', 'matrix', 'table', 'map'].includes(v.type) || missingFields(v).length) continue;
+    if (!['bar', 'column', 'stacked', 'stackedbar', 'donut', 'pie', 'treemap', 'funnel', 'waterfall', 'slicer', 'matrix', 'table', 'map', 'globe', 'map3d'].includes(v.type) || missingFields(v).length) continue;
     for (const d of (effective(v).dims || []).slice(0, 1)) if (FMAP.get(d)?.src !== 'part' && FMAP.get(d)?.type !== 'date' && !dims.includes(d)) dims.push(d);
   }
   if (!dims.length){ const d = FIELDS.find(f => f.role === 'dim' && f.src === 'col' && f.type === 'string' && !/(^|\s)(id|code|no)$/i.test(f.name)); if (d) dims.push(d.name); }
@@ -2521,7 +2530,7 @@ function setTicker(on){
 
 /* ============================== visual ops ============================== */
 function newVisual(type, extra = {}){
-  const size = {kpi:[3,2], slicer:[3,4], table:[6,5], matrix:[6,5], text:[4,2], line:[8,4], area:[8,4], calendar:[12,4], gauge:[3,3], multicard:[6,2], sankey:[6,5], sunburst:[4,5], radar:[4,5], boxplot:[6,4], histogram:[6,4], waterfall:[6,4], map:[6,5]}[type] || [4,4];
+  const size = {kpi:[3,2], slicer:[3,4], table:[6,5], matrix:[6,5], text:[4,2], line:[8,4], area:[8,4], calendar:[12,4], gauge:[3,3], multicard:[6,2], sankey:[6,5], sunburst:[4,5], radar:[4,5], boxplot:[6,4], histogram:[6,4], waterfall:[6,4], map:[6,5], globe:[6,6], map3d:[6,6]}[type] || [4,4];
   return {id: uid(), type, title:'', dims:[], legend:null, measures:[], w:size[0], h:size[1], ...extra};
 }
 const fcBlock = () => { if (page()?.kind !== 'forecast') return false; toast('The Forecast page has its own layout. Switch to another page to add visuals.'); return true; };
@@ -3450,8 +3459,10 @@ async function exportPDF(idxs, light, progress){
       await frame(); await frame(); await sleep(120);
       charts.forEach(c => c.resize());
       const el = $('#canvas');
+      const unsnap = await glSnapshots();
       const shot = await html2canvas(el, {backgroundColor: css('--bg'), scale: 2, logging: false, useCORS: true,
         height: el.scrollHeight, windowHeight: Math.max(window.innerHeight, el.scrollHeight + 200)});
+      unsnap();
       // header + paginate tall pages
       const top = M + 34, availH = H - top - M - 10, contentW = W - 2 * M, scale = contentW / shot.width;
       const sliceH = Math.floor(availH / scale);
@@ -4340,9 +4351,11 @@ function renderDetail(cv){
   cv.innerHTML = `<div class="det">
     <div class="det-head">
       <button class="btn sm" type="button" id="detBack" title="Back to the page (Esc)">← Back to ${esc(from.name)}</button>
-      <div class="det-title"><span class="det-k">Detailed report</span><h2>${esc(detLabel())} <b>${esc(fmtVal(X.value, m))}</b></h2>
+      <div class="det-title"><span class="det-k">Detailed report${PLAY.on ? ` · up to ${esc(monthLabel(playCur()))}` : ''}</span><h2>${esc(detLabel())} <b id="detVal">${esc(fmtVal(X.value, m))}</b></h2>
         <p>${chips.length ? chips.map(c => `<span class="chip">${esc(shortName(c.f[0]))}: <b>${esc(c.f[1])}</b><button type="button" data-rmf="${c.k}" aria-label="Remove ${esc(c.f[1])}" title="Remove this condition">×</button></span>`).join(' ') : '<span class="hint">All rows in view</span>'}
         ${sel.length ? `<span class="hint">· report filters: ${esc(sel.map(([f, x]) => `${shortName(f)} = ${[...x].slice(0, 3).join(', ')}${x.size > 3 ? '…' : ''}`).join('; '))}</span>` : ''}</p></div>
+      <div class="det-spark" id="detSpark"></div>
+      <div class="det-show"><button class="btn sm det-play" type="button" id="detPlay" title="Play this number month by month">${PLAY.on && PLAY.running ? '❚❚ Pause' : '▶ Play'}</button><button class="btn sm" type="button" id="detPresent" title="A spoken briefing about this number">Present</button></div>
     </div>
     <div class="det-bar">
       <input type="search" id="detQ" placeholder="Search these rows" value="${esc(DET.q)}" aria-label="Search the rows">
@@ -4355,6 +4368,11 @@ function renderDetail(cv){
     <div id="detT"></div>
   </div>`;
   detTable();
+  detSpark();
+  if (PLAY.on){ countUp($('#detVal'), DET.lastVal, X.value, x => fmtVal(x, m)); }
+  DET.lastVal = X.value;
+  $('#detPlay').onclick = () => openPlay();
+  $('#detPresent').onclick = () => openPresent();
   $('#detBack').onclick = closeDetail;
   $('#detQ').oninput = e => { DET.q = e.target.value; DET.limit = 200; detTable(); };
   $('#detG').onchange = e => { DET.group = e.target.value || null; detTable(); };
@@ -4418,7 +4436,7 @@ const GULF_PACKED = "Yemen|5308,1665,-50,-18,-13,-8,-12,-10,-9,-12,-7,-21,5,-20,
 let WORLD = null;
 function worldGeo(){
   if (WORLD) return WORLD;
-  const feats = [], bbox = {};
+  const feats = [], bbox = {}, center = {};
   const items = [...WORLD_PACKED.split('~').map(x => [x, 10]), ...GULF_PACKED.split('~').map(x => [x, 100])];
   const detailed = new Set(GULF_PACKED.split('~').map(x => x.split('|')[0]));
   for (const [item, k] of items){
@@ -4432,9 +4450,12 @@ function worldGeo(){
     }));
     feats.push({type: 'Feature', properties: {name}, geometry: {type: 'MultiPolygon', coordinates: coords}});
     bbox[name] = [x0, y0, x1, y1];
+    let big = null, bigA = -1;
+    for (const poly of coords){ const r = poly[0]; let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] + r[i][0]) * (r[j][1] - r[i][1]); a = Math.abs(a); if (a > bigA){ bigA = a; big = r; } }
+    if (big) center[name] = [big.reduce((t, q) => t + q[0], 0) / big.length, big.reduce((t, q) => t + q[1], 0) / big.length];
   }
   echarts.registerMap('miyar-world', {type: 'FeatureCollection', features: feats});
-  return WORLD = {bbox, names: feats.map(f => f.properties.name)};
+  return WORLD = {bbox, names: feats.map(f => f.properties.name), feats, center};
 }
 const geoNorm = s => String(s ?? '').toLowerCase().normalize('NFKD').replace(/[̀-ًͯ-ٰٟ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
   .replace(/[^a-z0-9؀-ۿ]+/g, ' ').replace(/^(al|el|ال)\s+/, '').trim();
@@ -4626,9 +4647,9 @@ function briefHeads(){
   return {heads: heads.slice(0, 4), dims};
 }
 const firstSentence = s => (String(s).match(/^.*?[.!?؟](?=\s|$)/) || [s])[0];
-function buildSlides(ar){
-  const t = PT[ar ? 'ar' : 'en'], rows = globalRows(), date = fcDate(), mf = date && `${date} (Month)`;
-  const {heads, dims} = briefHeads(), r = curReport(), slides = [];
+function buildSlides(ar, ctx){
+  const t = PT[ar ? 'ar' : 'en'], rows = ctx ? ctx.rows : globalRows(), date = fcDate(), mf = date && `${date} (Month)`;
+  const {heads, dims} = ctx || briefHeads(), r = curReport(), slides = [];
   const fv = (v, m) => fmtVal(v, m, Math.abs(v ?? 0) >= 1e5);
   const chg = (a, b, m) => fmtKind(m) === 'percent' ? {d: b - a, txt: `${(Math.abs(b - a) * 100).toFixed(1)} ${ar ? 'نقطة' : 'pts'}`} : a ? {d: (b - a) / Math.abs(a), txt: `${(Math.abs(b - a) / Math.abs(a) * 100).toFixed(0)}%`} : null;
   const months = mf ? [...new Set(rows.map(x => x[mf]).filter(Boolean))].sort() : [];
@@ -4636,8 +4657,9 @@ function buildSlides(ar){
   const sel = Object.entries(S.sel).filter(([, x]) => x.size);
   // 1 title
   const range = months.length ? `${monthName(months[0], ar)} – ${monthName(months.at(-1), ar)}` : '';
-  slides.push({kind: 'title', kicker: t.brief, head: r?.name || S.active, sub: [range, `${rows.length.toLocaleString()} ${ar ? 'صف' : 'rows'}`, sel.length ? (ar ? 'مع التصفية: ' : 'filtered to ') + sel.map(([f, x]) => `${shortName(f)} ${[...x].slice(0, 3).join(', ')}`).join('; ') : ''].filter(Boolean).join(' · '),
-    say: ar ? `إليك ملخص تقرير ${r?.name || S.active}. ${range ? `تغطي البيانات الفترة من ${monthName(months[0], true)} إلى ${monthName(months.at(-1), true)}.` : ''}` : `Here is your briefing on ${r?.name || S.active}. ${range ? `The data covers ${monthLabel(months[0])} to ${monthLabel(months.at(-1))}.` : ''}`});
+  const title = ctx ? ctx.title : r?.name || S.active;
+  slides.push({kind: 'title', kicker: t.brief, head: title, sub: [ctx?.cond, range, `${rows.length.toLocaleString()} ${ar ? 'صف' : 'rows'}`, sel.length ? (ar ? 'مع التصفية: ' : 'filtered to ') + sel.map(([f, x]) => `${shortName(f)} ${[...x].slice(0, 3).join(', ')}`).join('; ') : ''].filter(Boolean).join(' · '),
+    say: ar ? `إليك ملخص ${ctx ? '' : 'تقرير '}${title}${ctx?.cond ? ` (${ctx.cond})` : ''}. ${range ? `تغطي البيانات الفترة من ${monthName(months[0], true)} إلى ${monthName(months.at(-1), true)}.` : ''}` : `Here is your briefing on ${title}${ctx?.cond ? `, for ${ctx.cond}` : ''}. ${range ? `The data covers ${monthLabel(months[0])} to ${monthLabel(months.at(-1))}.` : ''}`});
   // 2 headline figures, with the change on the month before
   const tiles = heads.map(h => {
     const v = measureVal(h.m, rows); let c = null;
@@ -4669,7 +4691,7 @@ function buildSlides(ar){
     slides.push({kind: 'bars', kicker: t.best, head: ar ? `${h0.label} حسب ${dn}` : `${h0.label} by ${dn.toLowerCase()}`, say, take: say, chart: {list: list.slice(0, 12), best: best.k, worst: worst.k, m: h0.m}});
   }
   // 5 what changed since the last snapshot
-  try {
+  if (!ctx) try {
     const base = baseline(snapStore.list(S.reportId)), a = base?.sets?.[S.active];
     if (a){ const dd = diffSet(a, snapSet(S.active));
       if (!dd.same){
@@ -4690,7 +4712,7 @@ function buildSlides(ar){
       slides.push({kind: 'forecast', kicker: t.fc, head: ar ? `${h0.label}: الأشهر الثلاثة القادمة` : `${h0.label}: the next three months`, say, take: say, chart: {res, m: h0.m}}); }
   }
   // 7 the what-if from the report's forecast page
-  const fpg = S.pages.find(x => x.kind === 'forecast' && (!x.ds || x.ds === S.active));
+  const fpg = ctx ? null : S.pages.find(x => x.kind === 'forecast' && (!x.ds || x.ds === S.active));
   const A = fpg && attFields();
   if (A && fpg.fc?.people?.length && fpg.fc.extra > 0){
     const fc = fcOf(fpg), plan = attPlan(fc, A, rowsFor({type: 'slicer', dims: [A.person]}), fc.horizon);
@@ -4713,7 +4735,9 @@ function openPresent(){
   if (PLAY.on) playStop();
   closeChat(); closeModal(); closeMenu(); hideTips();
   PRES.lang = CH.lang === 'ar' ? 'ar' : 'en';
-  PRES.slides = buildSlides(PRES.lang === 'ar');
+  PRES.ctx = DET ? () => ({rows: detContext(), heads: [{m: DET.m, label: detLabel(), low: detLow(DET.m)}], dims: detDims(), title: detLabel(),
+    cond: [...DET.filters, ...DET.extra].map(([f, v]) => `${shortName(f)}: ${v}`).join(', ')}) : null;
+  PRES.slides = buildSlides(PRES.lang === 'ar', PRES.ctx?.());
   PRES.on = true; PRES.i = 0; PRES.paused = false; PRES.prevTheme = document.documentElement.getAttribute('data-theme');
   document.documentElement.setAttribute('data-theme', 'dark'); colorCache.clear();
   let el = $('#present');
@@ -4827,7 +4851,7 @@ function presCmd(k){
   if (k === 'prev') presGo(-1);
   if (k === 'pause'){ PRES.paused = !PRES.paused; presShow(); }
   if (k === 'voice'){ PRES.voice = !PRES.voice; presShow(); }
-  if (k === 'lang'){ PRES.lang = PRES.lang === 'ar' ? 'en' : 'ar'; PRES.slides = buildSlides(PRES.lang === 'ar'); presShow(); }
+  if (k === 'lang'){ PRES.lang = PRES.lang === 'ar' ? 'en' : 'ar'; PRES.slides = buildSlides(PRES.lang === 'ar', PRES.ctx?.()); presShow(); }
   if (k === 'exit') closePresent();
 }
 document.addEventListener('keydown', e => {
@@ -4839,6 +4863,163 @@ document.addEventListener('keydown', e => {
 }, true);
 document.addEventListener('fullscreenchange', () => { if (PRES.on && !document.fullscreenElement && PRES.wasFull) closePresent(); PRES.wasFull = !!document.fullscreenElement; });
 try { speechSynthesis.onvoiceschanged = () => { if (PRES.on && !PRES.paused && PRES.voice && !PRES.hadVoice && presVoice(PRES.lang === 'ar' ? 'ar' : 'en')) presShow(); }; } catch {}
+
+/* ============================== 3D globe and 3D map ==============================
+   Columns rising from each place: on a globe that can be turned, or on a tilted 3D map of the region the data covers.
+   Height is the first value, colour the second. Uses ECharts GL, loaded only when a 3D visual is on the page; the
+   globe's surface and the map are drawn from the same built-in outlines as the 2D map, so no map service is used. */
+LIBS.gl = ['https://cdn.jsdelivr.net/npm/echarts-gl@2.0.9/dist/echarts-gl.min.js'];
+const GL = {ready: false, loading: null, err: null, ids: new Set(), maps: new Map(), tex: null, texKey: ''};
+const webglOk = (() => { let ok = null; return () => { if (ok == null){ try { const c = document.createElement('canvas'); ok = !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch { ok = false; } } return ok; }; })();
+function needGL(){
+  if (GL.ready) return true;
+  if (!GL.loading) GL.loading = loadLib('gl').then(() => { GL.ready = true; changed(); }, e => { GL.err = e.message; changed(); });
+  return false;
+}
+function glColors(){
+  const s = css('--surface'), n = parseInt(s.replace('#', '').padEnd(6, '0').slice(0, 6), 16), dark = (((n >> 16) & 255) + ((n >> 8) & 255) + (n & 255)) / 3 < 110;
+  return dark ? {dark, ocean: '#0c1424', land: '#2b3750', border: '#4a5a7a', label: '#eef1f6', glow: '#4d6bff'}
+              : {dark, ocean: '#a9c4e6', land: '#eef2f7', border: '#8b9ab0', label: '#161b26', glow: '#7b8cff'};
+}
+/* the globe's surface: the world outlines painted on a canvas */
+function globeTexture(){
+  const C = glColors(), key = C.ocean + C.land;
+  if (GL.tex && GL.texKey === key) return GL.tex;
+  worldGeo();
+  const W = 2048, H = 1024, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d'); g.fillStyle = C.ocean; g.fillRect(0, 0, W, H);
+  g.fillStyle = C.land; g.strokeStyle = C.border; g.lineWidth = 1.2; g.lineJoin = 'round';
+  for (const f of WORLD.feats) for (const poly of f.geometry.coordinates){
+    g.beginPath();
+    for (const ring of poly) ring.forEach(([x, y], i) => { const px = (x + 180) / 360 * W, py = (90 - y) / 180 * H; i ? g.lineTo(px, py) : g.moveTo(px, py); });
+    g.fill('evenodd'); g.stroke();
+  }
+  GL.tex = cv.toDataURL('image/jpeg', 0.9); GL.texKey = key;   // a picture rather than the canvas itself: a canvas handed to a chart is not usable by the next one
+  return GL.tex;
+}
+/* a regional map: the outlines clipped to the area around the data (Sutherland–Hodgman against the rectangle) */
+function clipRing(ring, [x0, y0, x1, y1]){
+  const edges = [[p => p[0] >= x0, (a, b) => [x0, a[1] + (b[1] - a[1]) * (x0 - a[0]) / (b[0] - a[0])]], [p => p[0] <= x1, (a, b) => [x1, a[1] + (b[1] - a[1]) * (x1 - a[0]) / (b[0] - a[0])]],
+    [p => p[1] >= y0, (a, b) => [a[0] + (b[0] - a[0]) * (y0 - a[1]) / (b[1] - a[1]), y0]], [p => p[1] <= y1, (a, b) => [a[0] + (b[0] - a[0]) * (y1 - a[1]) / (b[1] - a[1]), y1]]];
+  let pts = ring;
+  for (const [inside, cut] of edges){
+    const out = [];
+    for (let i = 0; i < pts.length; i++){ const a = pts[i], b = pts[(i + 1) % pts.length], ai = inside(a), bi = inside(b);
+      if (ai){ out.push(a); if (!bi) out.push(cut(a, b)); } else if (bi) out.push(cut(a, b)); }
+    pts = out; if (pts.length < 3) return null;
+  }
+  return [...pts, pts[0]];
+}
+function regionMap(box){
+  if (!box) return 'miyar-world';
+  const key = 'miyar-3d-' + box.map(v => v.toFixed(1)).join('_');
+  if (GL.maps.has(key)) return key;
+  worldGeo();
+  const feats = [];
+  for (const f of WORLD.feats){
+    const b = WORLD.bbox[f.properties.name]; if (b[2] < box[0] || b[0] > box[2] || b[3] < box[1] || b[1] > box[3]) continue;
+    const polys = f.geometry.coordinates.map(poly => poly.map(r => clipRing(r, box)).filter(Boolean)).filter(p => p.length);
+    if (polys.length) feats.push({type: 'Feature', properties: {name: f.properties.name}, geometry: {type: 'MultiPolygon', coordinates: polys}});
+  }
+  // the sea: a plain rectangle under the land
+  feats.unshift({type: 'Feature', properties: {name: '__sea'}, geometry: {type: 'Polygon', coordinates: [[[box[0], box[1]], [box[2], box[1]], [box[2], box[3]], [box[0], box[3]], [box[0], box[1]]]]}});
+  echarts.registerMap(key, {type: 'FeatureCollection', features: feats});
+  GL.maps.set(key, true); return key;
+}
+/* the places on the map, shared by the 2D map, the globe and the 3D map */
+function placeRows(v){
+  const f = v.dims[0], m = v.measures[0], m2 = v.measures[1] || null, rows = rowsFor(v);
+  worldGeo();
+  const ll = latLonFields(), g = groupRows(rows, r => keyOf(r[f])); g.delete('(Blank)');
+  const pts = [], missing = [];
+  for (const [k, rs] of g){
+    const val = measureVal(m, rs), val2 = m2 ? measureVal(m2, rs) : null; let at = null;
+    if (ll){ const la = rs.map(r => +r[ll[0]]).filter(Number.isFinite), lo = rs.map(r => +r[ll[1]]).filter(Number.isFinite); if (la.length && lo.length) at = [lo.reduce((a, b) => a + b, 0) / lo.length, la.reduce((a, b) => a + b, 0) / la.length]; }
+    if (!at){ const loc = locate(k); if (loc?.point) at = [loc.point.lon, loc.point.lat]; else if (loc?.country) at = WORLD.center[loc.country] || null; }
+    at ? pts.push({name: k, lon: at[0], lat: at[1], v: val, v2: val2}) : missing.push(k);
+  }
+  return {f, m, m2, pts, missing, groups: g.size};
+}
+function glBars(kind){
+  return v => {
+    if (!webglOk()) return {msg: '3D visuals need WebGL, which this browser or device has turned off. Use the 2D Map instead.'};
+    if (GL.err) return {msg: `The 3D library did not load: ${GL.err}`};
+    if (!needGL()) return {msg: 'Loading 3D…'};
+    const P = placeRows(v), {f, m, m2, pts} = P;
+    if (!f || !m) return null;
+    if (!pts.length) return {msg: P.groups ? `None of the values in “${f}” match a place Miyar knows. Use city or country names, or add Latitude and Longitude columns.` : null};
+    const C = glColors(), smax = Math.max(...pts.map(p => Math.abs(p.v || 0)), 1e-9);
+    const cvals = pts.map(p => m2 ? p.v2 : p.v).filter(x => x != null), cmin = Math.min(...cvals), cmax = Math.max(...cvals);
+    const ramp = [rgba(css('--s1'), 0.6), css('--s1'), css('--s3')];
+    let x0 = Math.min(...pts.map(p => p.lon)), x1 = Math.max(...pts.map(p => p.lon)), y0 = Math.min(...pts.map(p => p.lat)), y1 = Math.max(...pts.map(p => p.lat));
+    const spread = Math.max(x1 - x0, y1 - y0);
+    const opt = {backgroundColor: 'transparent', textStyle: {fontFamily: css('--f-ui')},
+      tooltip: {...baseOpt().tooltip, trigger: 'item', formatter: p => { const d = p.data; return `<b>${esc(d.name)}</b><br>${esc(measureLabel(m))}: <b>${esc(fmtVal(d.raw, m))}</b>${m2 ? `<br>${esc(measureLabel(m2))}: <b>${esc(fmtVal(d.raw2, m2))}</b>` : ''}`; }}};
+    if (cvals.length && cmax > cmin) opt.visualMap = {show: true, type: 'continuous', min: cmin, max: cmax, dimension: 3, calculable: false, orient: 'horizontal', left: 8, bottom: 6, itemWidth: 10, itemHeight: 90,
+      text: [fmtVal(cmax, m2 || m, true), fmtVal(cmin, m2 || m, true)], textStyle: {color: css('--ink2'), fontSize: 10.5}, inRange: {color: ramp}};
+    const label = {show: pts.length <= 15, formatter: p => p.data.name, distance: 2, textStyle: {color: C.label, fontSize: 12, fontWeight: 600, backgroundColor: 'transparent', borderWidth: 0}};
+    const bar = (coordinateSystem, height, size) => ({type: 'bar3D', coordinateSystem, shading: 'lambert', bevelSize: 0.35, bevelSmoothness: 4, minHeight: 0.2,
+      barSize: size, label, emphasis: {label: {show: true}, itemStyle: {color: css('--s4')}},
+      itemStyle: opt.visualMap ? {opacity: 1} : {color: css('--s1')},
+      data: pts.map(p => ({name: p.name, raw: p.v, raw2: p.v2, value: [p.lon, p.lat, height(p), m2 ? p.v2 : p.v], itemStyle: isDimmed(f, p.name) ? {opacity: 0.25} : undefined}))});
+    if (kind === 'globe'){
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, world = spread > 70;
+      const hmax = world ? 16 : spread > 20 ? 9 : 7;   // taller columns only when the whole globe is in view
+      opt.globe = {baseTexture: globeTexture(), shading: 'lambert', globeRadius: 80, globeOuterRadius: 80 + hmax,
+        light: {main: {intensity: C.dark ? 1.3 : 0.7, alpha: 35, beta: 30}, ambient: {intensity: C.dark ? 0.6 : 0.95}},
+        atmosphere: {show: true, color: C.glow, glowPower: 5, innerGlowPower: 3, offset: 4},
+        viewControl: {autoRotate: world, autoRotateSpeed: 5, autoRotateAfterStill: 5, targetCoord: [cx, world ? cy : cy - (spread > 20 ? 14 : 7)], distance: world ? 170 : spread > 20 ? 110 : 50, minDistance: 12, maxDistance: 300}};   // regions are seen from the south, so columns stand up
+      opt.series = [bar('globe', p => hmax * (0.12 + 0.88 * Math.sqrt(Math.abs(p.v || 0) / smax)), world ? 1.1 : spread > 20 ? 0.8 : 0.5)];
+    } else {
+      const pad = Math.max(3, spread * 0.35), box = spread > 150 ? null : [Math.max(-180, x0 - pad * 1.3), Math.max(-85, y0 - pad), Math.min(180, x1 + pad * 1.3), Math.min(85, y1 + pad)];
+      const mapName = regionMap(box);
+      opt.geo3D = {map: mapName, regionHeight: 0.8, shading: 'lambert', boxHeight: 14,
+        itemStyle: {color: C.land, borderColor: C.border, borderWidth: 0.8, opacity: 1},
+        regions: [{name: '__sea', regionHeight: 0.1, itemStyle: {color: C.ocean, borderWidth: 0}, emphasis: {disabled: true}}],
+        emphasis: {label: {show: false}, itemStyle: {color: C.land}},
+        light: {main: {intensity: C.dark ? 1.3 : 0.9, shadow: true, shadowQuality: 'high', alpha: 50, beta: 25}, ambient: {intensity: C.dark ? 0.55 : 0.7}},
+        viewControl: {alpha: 36, beta: 10, distance: 100, minDistance: 40, maxDistance: 220, panMouseButton: 'left', rotateMouseButton: 'right'},
+        postEffect: {enable: false}, groundPlane: {show: false}};
+      const w = box ? box[2] - box[0] : 360;
+      opt.series = [bar('geo3D', p => 1.5 + 22 * Math.sqrt(Math.abs(p.v || 0) / smax), Math.max(0.4, Math.min(2.4, 60 / Math.max(8, w) * 0.5)))];
+    }
+    opt.series.push({type: 'scatter3D', coordinateSystem: kind === 'globe' ? 'globe' : 'geo3D', data: [[pts[0].lon, pts[0].lat, 0]], symbolSize: 0, silent: true, itemStyle: {opacity: 0}, label: {show: false}, tooltip: {show: false}});   // heights start from zero
+    if (P.missing.length) opt.graphic = [{type: 'text', right: 8, bottom: 8, silent: true, style: {text: `Not on the map: ${P.missing.slice(0, 3).join(', ')}${P.missing.length > 3 ? ` and ${P.missing.length - 3} more` : ''}`, fill: css('--ink2'), fontSize: 10.5}}];
+    return {opt, gl: true, pick: p => p.data?.name != null ? [[f, p.data.name]] : null, onClick: p => { if (p.data?.name != null) toggleSel(f, p.data.name, p.multi); }};
+  };
+}
+const globe = glBars('globe'), map3d = glBars('map3d');
+/* WebGL pictures are copied into images for PDF export */
+async function glSnapshots(){
+  const out = [];
+  for (const id of GL.ids){ const c = charts.get(id); if (!c || c.isDisposed()) continue;
+    try { const url = c.getDataURL({pixelRatio: 2, backgroundColor: css('--surface')}); const img = new Image(); img.src = url; img.className = 'gl-snap';
+      img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:2'; const dom = c.getDom(); dom.style.position = 'relative'; dom.append(img);
+      await new Promise(r => { img.onload = img.onerror = r; }); out.push(img); } catch (e){ console.error(e); } }
+  return () => out.forEach(i => i.remove());
+}
+
+/* ============================== the detailed report: trend, Play and Present ============================== */
+function detDims(){
+  const rows = detContext(), fixed = new Set([...DET.filters, ...DET.extra].map(f => f[0]));
+  const pref = briefHeads().dims, cand = FIELDS.filter(f => f.src === 'col' && f.role === 'dim' && f.type === 'string' && !/(^|[\s_-])(id|code|no|number)$/i.test(f.name) && !fixed.has(f.name)).map(f => f.name);
+  const ok = cand.filter(d => { const n = new Set(rows.map(r => r[d])).size; return n >= 2 && n <= 60; });
+  return [...pref.filter(d => ok.includes(d)), ...ok.filter(d => !pref.includes(d))].slice(0, 2);
+}
+function detLow(m){ for (const pg of S.pages) for (const v of pg.visuals || []) if (v.type === 'kpi' && v.measures[0]?.f === m.f) return !!v.lowerBetter; return /absen|late|leave|cost|expense|defect|error|complaint/i.test(m.f); }
+function detSpark(){
+  const box = $('#detSpark'), date = fcDate(); if (!box || !date) return;
+  const mf = `${date} (Month)`, rows = detContext().filter(r => r[mf]), m = DET.m, g = groupRows(rows, r => r[mf]), ks = [...g.keys()].sort();
+  if (ks.length < 2){ box.hidden = true; return; }
+  const c = echarts.init(box, null, {renderer: 'canvas'}); charts.set('det:spark', c);
+  const base = baseOpt(), c1 = css('--s1');
+  c.setOption({...base, animationDuration: 600, grid: {left: 2, right: 6, top: 18, bottom: 16, containLabel: false}, tooltip: {...base.tooltip, trigger: 'axis', valueFormatter: v => fmtVal(v, m)},
+    title: {text: PLAY.on ? `By month · up to ${monthLabel(ks.at(-1))}` : 'By month', left: 0, top: 0, textStyle: {fontSize: 10.5, fontWeight: 500, color: css('--ink3')}},
+    xAxis: {type: 'category', data: ks.map(k => MONTHS[+k.slice(5, 7) - 1]), axisLine: {show: false}, axisTick: {show: false}, axisLabel: {fontSize: 9.5, color: css('--ink3'), interval: 'auto', hideOverlap: true}},
+    yAxis: {type: 'value', show: false, scale: fmtKind(m) === 'percent'},
+    series: [{type: 'line', data: ks.map(k => measureVal(m, g.get(k))), smooth: 0.3, symbolSize: 4, lineStyle: {width: 2, color: c1}, itemStyle: {color: c1},
+      areaStyle: {color: {type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{offset: 0, color: rgba(c1, 0.3)}, {offset: 1, color: rgba(c1, 0)}]}}}]});
+}
 
 /* ============================== default report ============================== */
 function sampleReport(){

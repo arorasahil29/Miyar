@@ -1,9 +1,9 @@
 {
   "name": "Miyar",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "flavour": "secured",
-  "sourceCommit": "93032e4",
-  "contentSecurityPolicy": "default-src 'none'; script-src 'self' 'sha256-f87zBiVDQklVigLtctbRfaTQ73G5THbcxmlKcmNwayA=' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'",
+  "sourceCommit": "c387395",
+  "contentSecurityPolicy": "default-src 'none'; script-src 'self' 'sha256-UMZ5VwzNhCEErbYHc3KRWyUTWeKYbR/512KfGGkwIV4=' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'",
   "libraries": [
     {
       "name": "echarts",
@@ -46,6 +46,12 @@
       "license": "MIT",
       "file": "vendor/html2canvas-1.4.1.min.js",
       "integrity": "sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H"
+    },
+    {
+      "name": "echarts-gl",
+      "version": "2.0.9",
+      "file": "vendor/echarts-gl-2.0.9.min.js",
+      "integrity": "sha384-f4gAUkb5Y6LE9n50CbiH1hCBCw7021OeJu0ZrgRpgW6G1CZjPR8cu33e8rCFLqCl"
     }
   ],
   "fonts": [
@@ -78,7 +84,7 @@
     {
       "path": "csp.txt",
       "bytes": 307,
-      "sha256": "ce72fa24f496c3b1ceb08ee81b4a9de9b9adece45906639699219ed2de0a243b"
+      "sha256": "a42e0b0d15da04f3313bd07c0b543f070e7680734cb8adb47beb08aa5f54b08f"
     },
     {
       "path": "fonts/ibm-plex-mono-latin-400-normal.woff2",
@@ -132,13 +138,18 @@
     },
     {
       "path": "index.html",
-      "bytes": 579625,
-      "sha256": "c6fa7814081822b69fa86dab17c06a7381f2c40b1f312fc5c1cf3766a2ebfa50"
+      "bytes": 596172,
+      "sha256": "421cd811d3b579536d961721fc682007d9fcb9ebfbafc7c59ef1b2f58d59f058"
     },
     {
       "path": "vendor/echarts-5.4.3.min.js",
       "bytes": 1024740,
       "sha256": "1156429a16a38cb8604dcc6518c19406d4226142d908f8edd2e3531443c54d19"
+    },
+    {
+      "path": "vendor/echarts-gl-2.0.9.min.js",
+      "bytes": 640694,
+      "sha256": "bfba1b87b8c3c06e5c7ed7741002586c747b00e4efdaa92077d15c2dc721bda0"
     },
     {
       "path": "vendor/html2canvas-1.4.1.min.js",
@@ -154,6 +165,11 @@
       "path": "vendor/licenses/echarts-LICENSE.txt",
       "bytes": 12212,
       "sha256": "9ef11df57e751e8c6d10d54e1855c64d316627bbe89e73326de7e3ccdb8184aa"
+    },
+    {
+      "path": "vendor/licenses/echarts-gl-LICENSE.txt",
+      "bytes": 1510,
+      "sha256": "55ea01207028f76d844678511f29fc800f8a1e67a8a0fe80470128677847ad32"
     },
     {
       "path": "vendor/licenses/html2canvas-LICENSE.txt",

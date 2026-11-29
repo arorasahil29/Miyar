@@ -268,7 +268,7 @@ function loadApp(){
   const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => `'sha256-${crypto.createHash('sha256').update(m[1], 'utf8').digest('base64')}'`);
   appCsp = (secure ? ["default-src 'none'", `script-src 'self' ${hashes.join(' ')} 'unsafe-eval'`, "style-src 'self' 'unsafe-inline'", "font-src 'self'",
       "img-src 'self' data: blob:", "connect-src 'self'", "worker-src 'self' blob:", "manifest-src 'self'", "object-src 'none'"]
-    : ["default-src 'self'", "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    : ["default-src 'self'", "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com", "img-src 'self' data: blob:", "connect-src 'self' https:", "worker-src 'self' blob:"])
     .concat(["frame-ancestors 'self'", "base-uri 'none'", "form-action 'self'"]).join('; ');
   appHtml = html;

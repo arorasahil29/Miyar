@@ -27,6 +27,7 @@ const LIBS = [
   {name: 'pdfjs-dist', file: 'pdfjs-dist/build/pdf.worker.min.js', cdn: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js', local: 'vendor/pdf.worker-3.11.174.min.js'},
   {name: 'jspdf', file: 'jspdf/dist/jspdf.umd.min.js', cdn: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', local: 'vendor/jspdf-2.5.1.umd.min.js'},
   {name: 'html2canvas', file: 'html2canvas/dist/html2canvas.min.js', cdn: 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', local: 'vendor/html2canvas-1.4.1.min.js'},
+  {name: 'echarts-gl', file: 'echarts-gl/dist/echarts-gl.min.js', cdn: 'https://cdn.jsdelivr.net/npm/echarts-gl@2.0.9/dist/echarts-gl.min.js', local: 'vendor/echarts-gl-2.0.9.min.js'},
 ];
 const FONTS = [
   {family: 'IBM Plex Sans', pkg: '@fontsource/ibm-plex-sans', files: [400, 500, 600].map(w => [w, `ibm-plex-sans-latin-${w}-normal.woff2`, null])},

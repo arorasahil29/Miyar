@@ -1,6 +1,6 @@
 # Miyar security summary
 
-For IT security and compliance review. Version **1.7.0** (git tag `v1.7.0`; 1.0.0 is commit 317134e).
+For IT security and compliance review. Version **1.8.0** (git tag `v1.8.0`; 1.0.0 is commit 317134e).
 
 ## What to deploy
 
@@ -8,7 +8,7 @@ Use the **secured build** in [`secure/`](secure/). It is the same app as `index.
 
 | | Standard `index.html` | Secured `secure/` |
 |---|---|---|
-| Libraries and fonts | from cdnjs.cloudflare.com and Google Fonts | included, served from its own folder |
+| Libraries and fonts | from cdnjs.cloudflare.com, cdn.jsdelivr.net (3D library) and Google Fonts | included, served from its own folder |
 | Other sites the page may contact | any HTTPS site (for a gateway) | **none**: only the site it is served from |
 | Library tampering check | none | SHA-384 integrity on every library |
 | File list and hashes | none | `SHA256SUMS`, `build.json` |
@@ -70,6 +70,7 @@ All are pinned in `tools/package.json`. Licence texts are in `secure/vendor/lice
 | jsPDF | 2.5.1 | MIT | PDF export |
 | html2canvas | 1.4.1 | MIT | PDF export |
 | IBM Plex Sans, Sans Arabic, Mono; Space Grotesk | Fontsource 5.x | OFL-1.1 | fonts |
+| ECharts GL | 2.0.9 | BSD-3-Clause | 3D globe and 3D map (loaded only when used) |
 | World map outlines (Natural Earth 1:110m; 1:50m for the Gulf region; simplified) | world-atlas 2.0.2 | data public domain; package ISC | Map visual (embedded in the page) |
 
 Miyar itself is MIT-licensed.
@@ -83,12 +84,12 @@ cd secure && sha256sum -c SHA256SUMS
 Every line should end in `OK`. `build.json` records the version, the source commit, the security policy, each library's integrity hash, and the size and SHA-256 of every file. To reproduce the build from source:
 
 ```bash
-git checkout v1.7.0 && cd tools && npm ci && npm run build:secure
+git checkout v1.8.0 && cd tools && npm ci && npm run build:secure
 ```
 
 ## Versions
 
-- Releases are git tags (`v1.0.0`, `v1.1.0`, `v1.2.0`, `v1.3.0`, `v1.3.1`, `v1.3.2`, `v1.4.0`, `v1.4.1`, `v1.5.0`, `v1.5.1`, `v1.6.0`, `v1.6.1`, `v1.6.2`, `v1.7.0`, …).
-- The version shows in the **Report** dialog and on the logo tooltip ("Miyar 1.7.0 · secured build").
+- Releases are git tags (`v1.0.0`, `v1.1.0`, `v1.2.0`, `v1.3.0`, `v1.3.1`, `v1.3.2`, `v1.4.0`, `v1.4.1`, `v1.5.0`, `v1.5.1`, `v1.6.0`, `v1.6.1`, `v1.6.2`, `v1.7.0`, `v1.8.0`, …).
+- The version shows in the **Report** dialog and on the logo tooltip ("Miyar 1.8.0 · secured build").
 - Approve a specific tag and its `SHA256SUMS`. A new version needs a new review.
 - Report security issues privately to the repository owner, not as public issues.
