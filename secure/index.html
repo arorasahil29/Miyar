@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-UMZ5VwzNhCEErbYHc3KRWyUTWeKYbR/512KfGGkwIV4=' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-3NxZ+6H0CxRbRAkj8+vl24WhdaRqMMxdAzRHIcfptb8=' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Miyar · معيار. A self-service business intelligence app.">
@@ -282,6 +282,18 @@ body.exporting .fc-what{grid-template-columns:260px minmax(0,1fr)!important}
 .chg-note{margin:0 0 12px;font-size:12.5px;line-height:1.55;color:var(--ink2);border-left:3px solid var(--accent);padding:4px 10px}
 #chgDateWrap{display:none}#chgDateWrap.on{display:inline-flex}
 #chgDate{padding:4px 7px;border:1px solid var(--line2);border-radius:6px;background:var(--panel);color:var(--ink);font:inherit}
+.ds-model{width:100%;justify-content:center;margin:6px 0 2px}
+.md-sum{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.md-chip{font-size:11.5px;padding:3px 9px;border-radius:999px;background:var(--raise);border:1px solid var(--line);color:var(--ink2)}
+.md-id{color:#8a63d2}.md-category{color:var(--s1)}.md-place{color:var(--s3)}.md-date{color:var(--s4)}.md-amount{color:var(--s6)}.md-rate{color:var(--s2)}.md-flag{color:var(--s5)}
+.md-svg{width:100%;max-width:880px;height:auto;display:block;margin:4px 0 6px}
+.md-box{fill:var(--surface);stroke:var(--line2);stroke-width:1.2}
+.md-tt{font:600 13px var(--f-ui);fill:var(--ink)}.md-tn{font:11px var(--f-ui);fill:var(--ink3)}.md-tc{font:12px var(--f-ui);fill:var(--ink)}.md-tr{font:11px var(--f-ui);fill:var(--ink3)}
+.md-link{fill:none;stroke:var(--accent);stroke-width:2;stroke-dasharray:5 4}.md-lk{font:600 12px var(--f-ui);fill:var(--accent)}
+#mdBody .fc-tbl select{padding:3px 6px;border:1px solid var(--line2);border-radius:6px;background:var(--panel);color:var(--ink);font-size:12px}
+#mdBody .fc-tbl input{padding:3px 6px;border:1px solid var(--line2);border-radius:6px;background:var(--panel);color:var(--ink);font-size:12px;width:170px}
+#mdBody .md-why{white-space:normal;color:var(--ink2);font-size:11.5px;min-width:220px}
+#mdBody code{font-family:var(--f-data);font-size:11.5px;background:var(--raise);padding:1px 5px;border-radius:4px}
 .chg-foot{margin:18px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:11.5px;color:var(--ink3);line-height:1.5}
 @media (max-width:820px){ .chg-save input{width:120px} }
 /* detailed report */
@@ -778,7 +790,7 @@ const store = {
 
 /* Version and build. The secured build (tools/build-secure.mjs) marks itself with <meta name="miyar-build" content="secure">,
    serves every library and font from its own folder, and lists their SHA-384 hashes in #miyar-integrity. */
-const MIYAR_VERSION = '1.8.0';
+const MIYAR_VERSION = '1.9.0';
 const SECURE = document.querySelector('meta[name="miyar-build"]')?.content === 'secure';
 const INTEGRITY = (() => { try { return JSON.parse(document.getElementById('miyar-integrity')?.textContent || '{}'); } catch { return {}; } })();
 const BUILD_LABEL = `Miyar ${MIYAR_VERSION}${SECURE ? ' · secured build' : ''}`;
@@ -960,15 +972,33 @@ const ATT_CALCS = [
 ];
 const ATT_FMT = {'Hours Worked':'number', 'Late Minutes':'number', 'Days Present':'number', 'Absences':'number', 'Leave Days':'number', 'Late Arrivals':'number'};
 /* Generated samples are not saved with the report; they are made again when a report that uses one opens. */
+const EMP_NAME = 'Sample: Employees';
+/* the employee list behind the attendance sample: grade, manager, join date and contract for each person */
+function makeEmployees(){
+  const rng = mulberry32(20261129), att = S.datasets[ATT_NAME]?.rows || makeAttendance().rows, seen = new Map();
+  for (const r of att) if (!seen.has(r['Employee ID'])) seen.set(r['Employee ID'], r);
+  const managers = {'Finance': ['Khalid Mansour'], 'Human Resources': ['Layla Nasser'], 'IT': ['Tariq Hamdan', 'Samira Odeh'], 'Sales': ['Rania Saleh', 'Ziad Karim'], 'Operations': ['Bilal Qasim'], 'Customer Service': ['Nadia Yousef']};
+  const perDept = {};
+  const rows = [...seen.values()].sort((a, b) => a['Employee ID'] < b['Employee ID'] ? -1 : 1).map(r => {
+    const d = r.Department, k = perDept[d] = (perDept[d] || 0) + 1, ms = managers[d] || ['Head of ' + d];
+    const y = 2016 + Math.floor(rng() * 10), mo = 1 + Math.floor(rng() * 12), dd = 1 + Math.floor(rng() * 27);
+    return {'Employee ID': r['Employee ID'], 'Employee Name': r['Employee Name'], 'Department': d, 'Grade': 'G' + (7 + Math.floor(rng() * 5)),
+      'Manager': ms[k <= 2 || ms.length === 1 ? 0 : 1], 'Join Date': `${y}-${String(mo).padStart(2, '0')}-${String(dd).padStart(2, '0')}`, 'Contract': rng() < 0.8 ? 'Permanent' : 'Fixed term'};
+  });
+  return {name: EMP_NAME, sample: true, rows, columns: [{name: 'Employee ID', type: 'string'}, {name: 'Employee Name', type: 'string'}, {name: 'Department', type: 'string'},
+    {name: 'Grade', type: 'string'}, {name: 'Manager', type: 'string'}, {name: 'Join Date', type: 'date'}, {name: 'Contract', type: 'string'}]};
+}
 const SAMPLES = {
   'Sample: Retail Orders': {make: () => makeSample(), calcs: () => SAMPLE_CALCS, fmt: () => SAMPLE_FMT},
   [ATT_NAME]: {make: makeAttendance, calcs: () => ATT_CALCS, fmt: () => ATT_FMT},
+  [EMP_NAME]: {make: makeEmployees, calcs: () => [], fmt: () => ({})},
 };
 function ensureSample(name, keepCalcs = true){
   const def = SAMPLES[name]; if (!def) return false;
   if (!S.datasets[name]) S.datasets[name] = def.make();
   if (!keepCalcs || !S.calcs[name]) S.calcs[name] = def.calcs().map(c => ({...c}));
   if (!keepCalcs || !S.fmt[name]) S.fmt[name] = {...def.fmt()};
+  if (name === ATT_NAME){ ensureSample(EMP_NAME); if (!modelOf(ATT_NAME)) applyModel(ATT_NAME, analyzeModel(ATT_NAME)); }
   return true;
 }
 function attendanceReport(){
@@ -1101,12 +1131,24 @@ function buildModel(){
     FIELDS.push({name:c.name, type:c.type, role: c.type === 'number' ? 'measure' : 'dim', src:'col'});
     if (c.type === 'date') for (const p of Object.keys(DATE_PARTS)) FIELDS.push({name:`${c.name} (${p})`, type:'string', role:'dim', src:'part', base:c.name, part:p});
   }
+  // columns from linked lookup tables (the semantic model's links)
+  const links = (modelOf(S.active)?.links || []).filter(L => S.datasets[L.ds]);
+  for (const L of links) if (!S.datasets[L.ds].rows && S.datasets[L.ds].serverId) fetchRows(L.ds).then(() => { buildModel(); renderAll(); }, () => {});
+  const jm = joinMaps(links.filter(L => S.datasets[L.ds].rows));
+  for (const {L} of jm){
+    const lcols = S.datasets[L.ds].columns;
+    for (const name of L.cols){ const c = lcols.find(x => x.name === name); if (!c || FIELDS.some(f => f.name === name)) continue;
+      FIELDS.push({name, type: c.type, role: c.type === 'number' ? 'measure' : 'dim', src: 'col', from: L.ds});
+      if (c.type === 'date') for (const p of Object.keys(DATE_PARTS)) FIELDS.push({name:`${name} (${p})`, type:'string', role:'dim', src:'part', base:name, part:p});
+      if (c.type === 'date') dateCols.push(c); }
+  }
   FIELDS.push({name:RECORDS, type:'number', role:'measure', src:'records'});
   // materialize rows
   ROWS = d.rows.map(r => {
     const o = {...r};
+    for (const {L, m} of jm){ const lr = m.get(keyOf(r[L.fkey])); for (const c of L.cols) if (!(c in r)) o[c] = lr ? lr[c] ?? null : null; }
     for (const c of dateCols){
-      const v = r[c.name]; const dt = v ? new Date(v + (String(v).length <= 10 ? 'T00:00:00Z' : '')) : null;
+      const v = o[c.name]; const dt = v ? new Date(v + (String(v).length <= 10 ? 'T00:00:00Z' : '')) : null;
       for (const [p, f] of Object.entries(DATE_PARTS)) o[`${c.name} (${p})`] = dt && !isNaN(dt) ? f(dt) : null;
     }
     return o;
@@ -1154,7 +1196,7 @@ function measureLabel(m){
   if (isCalcMeasure(m.f)) return m.f;
   return `${AGGS[m.agg] || 'Sum'} of ${m.f}`;
 }
-function defaultAgg(f){ const fd = FMAP.get(f); return fd && fd.type === 'number' ? 'sum' : 'dcount'; }
+function defaultAgg(f){ const ma = modelAgg(f); if (ma && (FMAP.get(f)?.type === 'number' || ['dcount', 'count'].includes(ma))) return ma; const fd = FMAP.get(f); return fd && fd.type === 'number' ? 'sum' : 'dcount'; }
 
 /* formatting */
 function fmtKind(m){
@@ -2186,10 +2228,12 @@ async function buildSelectedSheets(){
     BOOK?.opened.add(n);
     if (first === null) first = S.pageIdx;
   }
+  let linked = [];
+  try { linked = relinkAll(Object.keys(S.datasets).filter(n => n.startsWith(`${W.name} – `))); } catch (e){ console.error(e); }
   W.step = 'start'; W.sheets = null;
   S.pageIdx = first ?? 0; S.selected = null; renderAll();
   const left = BOOK ? BOOK.sheets.length - BOOK.opened.size : 0;
-  toast(`Built ${picks.length} page${picks.length === 1 ? '' : 's'} from “${W.name}”.${left ? ` ${left} more sheet${left === 1 ? '' : 's'} can be added from the report menu.` : ''}`);
+  toast(`Built ${picks.length} page${picks.length === 1 ? '' : 's'} from “${W.name}”.${linked.length ? ` Linked ${linked.join('; ')}.` : ''}${left ? ` ${left} more sheet${left === 1 ? '' : 's'} can be added from the report menu.` : ''}`, 'View model', () => openModel());
 }
 /* The last workbook with several sheets stays available, so its other sheets can be added as pages without uploading again. */
 let BOOK = null;   // {base, sheets: [{name, get}], opened: Set of sheet indexes}
@@ -2203,6 +2247,7 @@ function openBookSheet(i){
   if (other){ switchReport(other.id); return; }
   const t = sh.get();
   buildFromTable(name, t.names, t.records, null, {page: sh.name, report: BOOK.base});
+  try { const linked = relinkAll(Object.keys(S.datasets).filter(n => n.startsWith(`${BOOK.base} – `))); if (linked.length){ renderAll(); toast(`Linked ${linked.join('; ')}.`, 'View model', () => openModel()); return; } } catch (e){ console.error(e); }
   offerMoreSheets();
 }
 function offerMoreSheets(){
@@ -2216,6 +2261,7 @@ function offerMoreSheets(){
 function buildFromTable(name, names, records, source = null, opts = {}){
   const n = loadDataset(name, names, records);
   if (source) S.datasets[n].source = {...source, refreshed: new Date().toISOString()};
+  try { autoModel(n); } catch (e){ console.error(e); }
   const cur = curReport();
   const blank = cur && !ds() && !S.pages.some(pg => pg.visuals.length);
   if (opts.newReport && !blank){ newReport(opts.report || n, n, []); S.pages = []; }
@@ -2257,6 +2303,8 @@ function renderFields(){
   $('#dsPick').hidden = !Object.keys(S.datasets).length; $('#fieldSearch').hidden = !ds();
   if (!ds()){ $('#fieldList').innerHTML = '<p class="hint" style="margin:4px 2px">Upload data to see its fields here.</p>'; const rb0 = $('#dsRefresh'); if (rb0) rb0.hidden = true; return; }
   $('#dsPick').innerHTML = Object.keys(S.datasets).map(n => `<option ${n === S.active ? 'selected' : ''}>${esc(n)}</option>`).join('');
+  let mb = $('#dsModel');
+  if (!mb){ mb = document.createElement('button'); mb.id = 'dsModel'; mb.type = 'button'; mb.className = 'btn sm ds-model'; mb.innerHTML = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="2" width="5" height="4" rx="1"/><rect x="9.5" y="10" width="5" height="4" rx="1"/><rect x="9.5" y="2" width="5" height="4" rx="1"/><path d="M6.5 4h3M12 6v4"/></svg> View model'; mb.title = 'See how Miyar understands this data: roles, links, measures and hierarchies'; $('#dsPick').after(mb); mb.onclick = () => openModel(); }
   let rb = $('#dsRefresh');
   if (!rb){ rb = document.createElement('button'); rb.id = 'dsRefresh'; rb.type = 'button'; rb.className = 'btn sm ds-refresh'; $('#dsPick').after(rb); rb.onclick = () => refreshDataset(S.active, rb); }
   const src = ds()?.source;
@@ -2588,7 +2636,7 @@ function addFieldTo(v, fname, wellHint){
 function quickVisual(f){
   if (!canEdit()) return;
   const fd = FMAP.get(f);
-  if (fd.role === 'measure') return addVisual('kpi', {measures:[{f, agg: defaultAgg(f)}]});
+  if (fd.role === 'measure') return addVisual('kpi', {measures:[{f, agg: defaultAgg(f)}], lowerBetter: !!modelLow(f)});
   if (fd.type === 'date') return addVisual('column', {dims: DATE_HIER.map(p => `${f} (${p})`), measures:[{f: RECORDS, agg:'count'}], drillMode: true});
   addVisual(fd.src === 'part' ? 'line' : 'column', {dims:[f], measures:[{f: RECORDS, agg:'count'}]});
 }
@@ -2807,7 +2855,7 @@ function openSheet(){
   const canReset = !(HIST.stack[HIST.i] === HIST.stack[0]);
   $('#sheetRoot').innerHTML = `<div class="sheet-bg" data-s="close"></div><div class="sheet" role="dialog" aria-label="More actions"><div class="grab"></div>
     <h4>Edit</h4><div class="g">${it('undo', 'Undo', 'undo', HIST.i <= 0 ? 'disabled' : '')}${it('redo', 'Redo', 'redo', HIST.i >= HIST.stack.length - 1 ? 'disabled' : '')}${it('reset', sheetResetArmed ? 'Tap again to reset' : 'Reset report', 'reset', (canReset ? '' : 'disabled') + (sheetResetArmed ? ' class="it warn"' : ''))}</div>
-    <h4>Data</h4><div class="g">${it('data', 'View data', 'data')}${it('import', 'Import file', 'import')}${it('auto', 'Auto-build page', 'auto')}${it('forecast', 'Forecast & what-if', 'forecast')}${it('changes', 'What changed', 'changes')}${it('playt', 'Play timeline', 'playt')}${it('present', 'Present', 'present')}</div>
+    <h4>Data</h4><div class="g">${it('data', 'View data', 'data')}${it('import', 'Import file', 'import')}${it('auto', 'Auto-build page', 'auto')}${it('forecast', 'Forecast & what-if', 'forecast')}${it('changes', 'What changed', 'changes')}${it('model', 'Semantic model', 'data')}${it('playt', 'Play timeline', 'playt')}${it('present', 'Present', 'present')}</div>
     ${SRV.on ? `<h4>Account · ${esc(SRV.me.name || SRV.me.email || '')}</h4><div class="g">${SRV.me.role === 'admin' ? it('users', 'Users & roles', 'user') + it('audit', 'Activity log', 'file') : ''}${it('signout', 'Sign out', 'logout')}</div>` : ''}
     <h4>Report</h4><div class="g">${it('reports', 'Switch report', 'reports')}${it('rename', 'Rename page', 'rename')}${it('addpage', 'Add page', 'page')}${it('export', 'Export PDF / Excel', 'export')}${it('file', 'Report file', 'file')}${it('play', 'Playgrounds', 'reports')}${it('ticker', TICK.on ? 'Hide highlights' : 'Show highlights', 'reports')}${it('theme', 'Theme: ' + {auto: 'Auto', light: 'Light', dark: 'Dark'}[themePref], 'theme')}</div></div>`;
 }
@@ -2829,6 +2877,7 @@ $('#sheetRoot').addEventListener('click', e => {
   if (k === 'auto') $('#btnAuto').click();
   if (k === 'forecast') openForecast();
   if (k === 'changes') openChanges();
+  if (k === 'model') openModel();
   if (k === 'playt') openPlay();
   if (k === 'present') openPresent();
   if (k === 'export') openExport();
@@ -2987,9 +3036,9 @@ function closeModal(){ $('#modalRoot').innerHTML = ''; }
 function openData(tab = 'table', extra = null){
   const d = ds();
   if (!d && ['table', 'cols', 'calc'].includes(tab)) tab = 'import';
-  const dlg = modal(`<div class="dlg-h"><h3>${esc(S.active || 'Your data')}</h3><div class="dtabs">${[['table','Rows'],['cols','Columns'],['calc','Calculated fields'],['import','Import data'],['sources','Data sources']].map(([k, l]) => `<button class="tab ${k === tab ? 'on' : ''}" data-t="${k}" type="button">${l}</button>`).join('')}</div><button class="btn ghost" data-x type="button">Close</button></div><div class="dlg-b" id="dlgBody"></div>`);
+  const dlg = modal(`<div class="dlg-h"><h3>${esc(S.active || 'Your data')}</h3><div class="dtabs">${[['table','Rows'],['cols','Columns'],['model','Model'],['calc','Calculated fields'],['import','Import data'],['sources','Data sources']].map(([k, l]) => `<button class="tab ${k === tab ? 'on' : ''}" data-t="${k}" type="button">${l}</button>`).join('')}</div><button class="btn ghost" data-x type="button">Close</button></div><div class="dlg-b" id="dlgBody"></div>`);
   dlg.querySelector('[data-x]').onclick = closeModal;
-  dlg.querySelectorAll('[data-t]').forEach(b => b.onclick = () => openData(b.dataset.t));
+  dlg.querySelectorAll('[data-t]').forEach(b => b.onclick = () => b.dataset.t === 'model' ? openModel() : openData(b.dataset.t));
   const body = $('#dlgBody');
   if (tab === 'table'){
     const cols = FIELDS.filter(f => f.src === 'col' || (f.src === 'calc' && f.calcKind === 'row'));
@@ -5020,7 +5069,7 @@ function detDims(){
   const ok = cand.filter(d => { const n = new Set(rows.map(r => r[d])).size; return n >= 2 && n <= 60; });
   return [...pref.filter(d => ok.includes(d)), ...ok.filter(d => !pref.includes(d))].slice(0, 2);
 }
-function detLow(m){ for (const pg of S.pages) for (const v of pg.visuals || []) if (v.type === 'kpi' && v.measures[0]?.f === m.f) return !!v.lowerBetter; return /absen|late|leave|cost|expense|defect|error|complaint/i.test(m.f); }
+function detLow(m){ const ml = modelLow(m.f); if (ml != null) return ml; for (const pg of S.pages) for (const v of pg.visuals || []) if (v.type === 'kpi' && v.measures[0]?.f === m.f) return !!v.lowerBetter; return /absen|late|leave|cost|expense|defect|error|complaint/i.test(m.f); }
 function detSpark(){
   const box = $('#detSpark'), date = fcDate(); if (!box || !date) return;
   const mf = `${date} (Month)`, rows = detContext().filter(r => r[mf]), m = DET.m, g = groupRows(rows, r => r[mf]), ks = [...g.keys()].sort();
@@ -5033,6 +5082,264 @@ function detSpark(){
     yAxis: {type: 'value', show: false, scale: fmtKind(m) === 'percent'},
     series: [{type: 'line', data: ks.map(k => measureVal(m, g.get(k))), smooth: 0.3, symbolSize: 4, lineStyle: {width: 2, color: c1}, itemStyle: {color: c1},
       areaStyle: {color: {type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{offset: 0, color: rgba(c1, 0.3)}, {offset: 1, color: rgba(c1, 0)}]}}}]});
+}
+
+/* ============================== semantic model ==============================
+   Built automatically when data comes in (and again whenever Ask Sahil is asked to): a role for every column (ID, category,
+   place, date, time, amount, rate, yes/no flag, free text) with how to summarise it, its format and whether lower is
+   better; links to lookup tables found by matching keys, whose columns then sit beside the main data; ready-made
+   measures; and drill-down hierarchies. Every decision carries a short reason, and all of it can be changed in the
+   Model view. The model is kept with the dataset's formats, so it is saved wherever the dataset is. */
+const ROLE_LABEL = {id: 'ID or key', category: 'Category', place: 'Place', date: 'Date', time: 'Time of day', amount: 'Amount', rate: 'Rate or price', flag: 'Yes/no flag', text: 'Free text'};
+const ROLE_AGG = {id: 'dcount', category: 'dcount', place: 'dcount', date: 'dcount', time: 'dcount', text: 'dcount', amount: 'sum', rate: 'avg', flag: 'sum'};
+const AGG_LABEL = {sum: 'Sum', avg: 'Average', dcount: 'Distinct count', count: 'Count', min: 'Minimum', max: 'Maximum', median: 'Median'};
+const LOW_RE = /absen|late|leave|sick|cost|expense|spend|defect|error|complaint|delay|overtime|churn|return|refund|waste|incident|downtime|debt|overdue/i;
+const ID_RE = /(^|[\s_-])(id|code|no|number|key|ref|sku)$/i;
+const RATE_RE = /%|percent|rate|ratio|margin|score|price|average|\bavg\b|\bage\b|temperature|tax/i;
+const CUR_RE = /revenue|sales|cost|price|amount|salary|income|spend|expense|profit|budget|fee|pay\b|wage/i;
+const modelOf = n => S.fmt[n]?.__model || null;
+const modelCol = (f, n = S.active) => modelOf(n)?.cols?.find(c => c.name === f) || null;
+const pluralW = w => { w = String(w).toLowerCase(); return /[^aeiou]y$/.test(w) ? w.slice(0, -1) + 'ies' : /(s|x|ch|sh)$/.test(w) ? w + 'es' : w + 's'; };
+const entityOf = col => String(col).replace(ID_RE, '').replace(/[\s_-]+$/, '').trim() || col;
+/* which tables may be lookups for this one: those in the same report or workbook, and the sample's own pair */
+function relatedSets(name){
+  const r = curReport(), base = name.split(' – ')[0], out = new Set();
+  for (const pg of S.pages || []) if (pg.ds) out.add(pg.ds);
+  if (r?.active) out.add(r.active);
+  for (const n of Object.keys(S.datasets)) if (n.split(' – ')[0] === base && n.includes(' – ')) out.add(n);
+  for (const n of SAMPLE_LINKS[name] || []) out.add(n);
+  out.delete(name);
+  return [...out].filter(n => S.datasets[n]?.rows?.length);
+}
+const SAMPLE_LINKS = {[ATT_NAME]: [EMP_NAME]};
+function findLinks(name){
+  const d = S.datasets[name]; if (!d?.rows?.length) return [];
+  const links = [], have = new Set(d.columns.map(c => norm(c.name)));
+  for (const ln of relatedSets(name)){
+    const L = S.datasets[ln]; if (L.rows.length >= d.rows.length) continue;   // a lookup has fewer rows than the main table
+    let best = null;
+    for (const kc of L.columns){
+      if (kc.type === 'date' || (kc.type === 'number' && !ID_RE.test(kc.name))) continue;
+      const kv = L.rows.map(r => keyOf(r[kc.name])), ks = new Set(kv);
+      if (ks.size !== kv.length || ks.has('(Blank)')) continue;   // a key has exactly one row per value
+      const fcs = d.columns.filter(c => norm(c.name) === norm(kc.name));
+      for (const fc of fcs.length ? fcs : d.columns.filter(c => c.type !== 'date' && (c.type !== 'number' || ID_RE.test(c.name)))){
+        const fv = new Set(d.rows.map(r => keyOf(r[fc.name]))); fv.delete('(Blank)'); if (fv.size < 2) continue;
+        let hit = 0; for (const v of fv) if (ks.has(v)) hit++;
+        const share = hit / fv.size, score = share + (fcs.length ? 0.5 : 0) + (ID_RE.test(kc.name) ? 0.2 : 0);
+        if (share >= 0.8 && (!best || score > best.score)) best = {score, key: kc.name, fkey: fc.name, hit, total: fv.size};
+      }
+    }
+    if (!best) continue;
+    const cols = L.columns.map(c => c.name).filter(c => c !== best.key && !have.has(norm(c)));
+    const skipped = L.columns.map(c => c.name).filter(c => c !== best.key && have.has(norm(c)));
+    if (!cols.length) continue;
+    links.push({ds: ln, key: best.key, fkey: best.fkey, cols, skipped, matched: best.hit, total: best.total,
+      reason: `${best.hit} of ${best.total} ${best.fkey} values are found in ${shortDs(ln)}, where each appears once`});
+  }
+  return links;
+}
+const shortDs = n => String(n).replace(/^Sample:\s*/, '').split(' – ').pop();
+function joinMaps(links){
+  return (links || []).map(L => { const ld = S.datasets[L.ds]; if (!ld?.rows) return null; const m = new Map(); for (const r of ld.rows) m.set(keyOf(r[L.key]), r); return {L, m}; }).filter(Boolean);
+}
+function classify(c, vals, n){
+  const nn = vals.filter(v => v != null && v !== ''), ds_ = new Set(nn.map(String)), dn = ds_.size;
+  const out = {name: c.name, type: c.type};
+  if (c.type === 'date') return {...out, role: 'date', reason: `dates, from ${String(nn.reduce((a, b) => a < b ? a : b, nn[0] || '')).slice(0, 10)} to ${String(nn.reduce((a, b) => a > b ? a : b, nn[0] || '')).slice(0, 10)}`};
+  if (c.type === 'number'){
+    const nums = nn.map(Number).filter(Number.isFinite), allInt = nums.every(Number.isInteger), min = Math.min(...nums), max = Math.max(...nums);
+    if (ID_RE.test(c.name)) return {...out, role: 'id', reason: 'its name says it identifies something, so it is counted, not added up'};
+    if (nums.length && nums.every(x => x === 0 || x === 1)) return {...out, role: 'flag', fmt: 'number', low: LOW_RE.test(c.name), reason: 'only 0 and 1: a yes/no flag, so the total counts the yeses'};
+    if (RATE_RE.test(c.name) || (nums.length && min >= 0 && max <= 1 && !allInt)) return {...out, role: 'rate', fmt: (/%|percent|rate|ratio|margin/i.test(c.name) || (max <= 1 && !allInt)) ? 'percent' : CUR_RE.test(c.name) ? 'currency' : 'decimal', low: LOW_RE.test(c.name), reason: /price|rate|%|percent|ratio|margin|score|average/i.test(c.name) ? 'a rate or price: adding it up would mean nothing, so it is averaged' : 'values between 0 and 1: treated as a rate and averaged'};
+    return {...out, role: 'amount', fmt: CUR_RE.test(c.name) ? 'currency' : allInt ? 'number' : 'decimal', low: LOW_RE.test(c.name), reason: 'numbers that make sense added up'};
+  }
+  if (ID_RE.test(c.name)) return {...out, role: 'id', reason: 'its name says it identifies something'};
+  if (nn.length && nn.slice(0, 200).every(v => /^\d{1,2}:\d{2}(:\d{2})?$/.test(v))) return {...out, role: 'time', reason: 'times of day, such as ' + nn[0]};
+  if (nn.length > 20 && dn === nn.length) return {...out, role: 'id', reason: 'every row has its own value'};
+  const sample = [...ds_].slice(0, 200);
+  if (sample.length >= 2 && sample.filter(v => locate(v)).length / sample.length >= 0.6) return {...out, role: 'place', reason: 'names of places, ready for maps'};
+  if (dn <= 200) return {...out, role: 'category', reason: `${dn} different value${dn === 1 ? '' : 's'}, used to break figures down`};
+  return {...out, role: 'text', reason: `${dn.toLocaleString()} different values: free text, not a breakdown`};
+}
+function findHierarchies(cols, rows, date){
+  const H = [];
+  if (date) H.push({levels: ['Year', 'Quarter', 'Month', 'Day'].map(p => `${date} (${p})`), reason: 'built from the date'});
+  const cand = cols.filter(c => ['category', 'place'].includes(c.role)).map(c => c.name);
+  const dn = Object.fromEntries(cand.map(c => [c, new Set(rows.map(r => keyOf(r[c]))).size]));
+  const parent = {};
+  for (const a of cand) for (const b of cand){
+    if (a === b || dn[a] < 2 || dn[a] >= dn[b]) continue;
+    const seen = new Map(); let ok = true;
+    for (const r of rows){ const kb = keyOf(r[b]), ka = keyOf(r[a]); const was = seen.get(kb); if (was === undefined) seen.set(kb, ka); else if (was !== ka){ ok = false; break; } }
+    if (ok) (parent[b] ||= []).push(a);
+  }
+  const chainUp = b => { const ps = (parent[b] || []).sort((x, y) => dn[y] - dn[x]); if (!ps.length) return [b]; return [...chainUp(ps[0]), b]; };
+  const chains = [];
+  for (const b of cand){ const ch = chainUp(b); if (ch.length >= 2) chains.push(ch); }
+  chains.sort((x, y) => y.length - x.length);
+  const kept = [];
+  for (const ch of chains) if (!kept.some(k => ch.every(c => k.includes(c)))) kept.push(ch);
+  for (const ch of kept.slice(0, 4)) H.push({levels: ch, reason: ch.slice(1).map((c, i) => `each ${c} belongs to one ${ch[i]}`).join('; ')});
+  return H;
+}
+function analyzeModel(name){
+  const d = S.datasets[name]; if (!d?.rows) return null;
+  const links = findLinks(name), maps = joinMaps(links);
+  const step = Math.max(1, Math.ceil(d.rows.length / 6000));
+  const rows = d.rows.filter((_, i) => i % step === 0).map(r => { if (!maps.length) return r; const o = {...r}; for (const {L, m} of maps){ const lr = m.get(keyOf(r[L.fkey])); for (const c of L.cols) o[c] = lr ? lr[c] ?? null : null; } return o; });
+  const cols = d.columns.map(c => classify(c, rows.map(r => r[c.name]), rows.length));
+  for (const L of links){ const ld = S.datasets[L.ds]; for (const c of ld.columns.filter(c => L.cols.includes(c.name))) cols.push({...classify(c, ld.rows.map(r => r[c.name]), ld.rows.length), from: L.ds}); }
+  for (const c of cols){ c.agg = ROLE_AGG[c.role]; c.syn = autoSyn(c.name); }
+  const date = cols.find(c => c.role === 'date' && !c.from)?.name;
+  const measures = [];
+  const prior = S.calcs[name] || [], colNames = new Set(d.columns.map(c => c.name));
+  const existing = {clash: (nm, expr) => colNames.has(nm) || prior.some(c => c.name === nm && c.expr !== expr)};
+  const ents = cols.filter(c => c.role === 'id' && !c.from && c.name !== entityOf(c.name));
+  for (const c of ents.slice(0, 2)){ const nm = `Number of ${pluralW(entityOf(c.name))}`; if (!existing.clash(nm, `DCOUNT([${c.name}])`)) measures.push({name: nm, expr: `DCOUNT([${c.name}])`, fmt: 'number', reason: `counts each ${entityOf(c.name).toLowerCase()} once, however many rows they have`}); }
+  for (const c of cols.filter(c => c.role === 'flag' && !c.from).slice(0, 6)){ const nm = `${c.name} %`; if (!existing.clash(nm, `AVG([${c.name}])`)) measures.push({name: nm, expr: `AVG([${c.name}])`, fmt: 'percent', reason: `the share of rows where ${c.name} is yes`}); }
+  return {cols, links, measures, hierarchies: findHierarchies(cols, rows, date), built: Date.now(), rows: d.rows.length};
+}
+function autoSyn(name){
+  const fw = fieldWords(name), out = new Set();
+  for (const [concept, syn] of Object.entries(SYN)) if (fw.some(w => syn.map(norm).includes(w) || norm(concept) === w)) syn.slice(0, 6).forEach(s => out.add(s));
+  return [...out].filter(s => !fw.includes(norm(s))).slice(0, 8);
+}
+/* put a model into effect: formats, measures, links; then rebuild the fields */
+function applyModel(name, model, {keepFormats = true} = {}){
+  if (!model) return;
+  const f = S.fmt[name] ||= {};
+  for (const c of model.cols) if (c.fmt && (!keepFormats || !f[c.name]) && ['amount', 'rate', 'flag'].includes(c.role)) f[c.name] = c.fmt;
+  const cs = S.calcs[name] ||= [];
+  for (const m of model.measures) if (!cs.some(x => x.name === m.name)) cs.push({name: m.name, expr: m.expr, fmt: m.fmt});
+  f.__model = model;
+  if (S.active === name){ buildModel(); }
+}
+function autoModel(name, opts = {}){
+  const old = modelOf(name), m = analyzeModel(name);
+  if (m && old && !opts.fresh) for (const c of m.cols){ const o = old.cols.find(x => x.name === c.name); if (!o) continue;
+    if (o.user) Object.assign(c, {role: o.role, agg: o.agg, low: o.low, reason: o.reason, user: true});
+    if (o.mysyn?.length) c.mysyn = o.mysyn; }
+  applyModel(name, m, opts); return m;
+}
+/* imports: build the model for each new table, then link the tables of the workbook */
+function relinkAll(names){
+  const msgs = [];
+  for (const n of names){ const m = autoModel(n); for (const L of m?.links || []) msgs.push(`${shortDs(n)} ↔ ${shortDs(L.ds)} on ${L.fkey}`); }
+  return msgs;
+}
+/* roles steer defaults: how a field is summarised and whether lower is better */
+function modelAgg(f){ const c = modelCol(f); return c ? c.agg || ROLE_AGG[c.role] : null; }
+function modelLow(f){ const c = modelCol(f); return c ? !!c.low : null; }
+
+/* ---------- the Model view ---------- */
+function openModel(){
+  if (!ds()){ toast('Bring in some data first.'); return; }
+  let model = modelOf(S.active);
+  if (!model){ model = autoModel(S.active); renderAll(); }
+  const dlg = modal(`<div class="dlg-h"><h3 style="white-space:nowrap">Semantic model</h3><span class="hint" id="mdSub"></span><span style="flex:1"></span>
+    <button class="btn sm" type="button" data-md="ask">Ask Sahil to explain</button><button class="btn sm" type="button" data-md="rebuild" title="Look at the data again and rebuild the model">Rebuild</button>
+    <button class="btn ghost" data-x type="button">Close</button></div><div class="dlg-b" id="mdBody"></div>`);
+  dlg.querySelector('[data-x]').onclick = closeModal;
+  dlg.addEventListener('click', e => {
+    const k = e.target.closest('[data-md]')?.dataset.md; if (!k) return;
+    if (k === 'ask'){ closeModal(); openChat(); chatSend(CH.lang === 'ar' ? 'اشرح نموذج البيانات' : 'Explain the semantic model'); }
+    if (k === 'rebuild'){ const b = e.target.closest('[data-md]'); if (!b.dataset.armed){ b.dataset.armed = 1; b.textContent = 'Click again: your changes to the model will be replaced'; return; } autoModel(S.active, {keepFormats: false, fresh: true}); renderAll(); openModel(); toast('Model rebuilt from the data.'); }
+  });
+  drawModel();
+}
+function drawModel(){
+  const box = $('#mdBody'); if (!box) return;
+  const name = S.active, M = modelOf(name), d = ds();
+  const count = r => M.cols.filter(c => c.role === r).length;
+  $('#mdSub').textContent = `${shortDs(name)} · built ${new Date(M.built).toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}${M.by ? ' by ' + M.by : ' automatically'}`;
+  const roleChips = Object.keys(ROLE_LABEL).filter(r => count(r)).map(r => `<span class="md-chip md-${r}">${count(r)} ${esc(ROLE_LABEL[r].toLowerCase())}</span>`).join('');
+  // diagram: the main table and its lookups
+  const lk = M.links || [], W = 860, BW = 290, LX = 560, bh = c => 60 + Math.min(c, 8) * 17, mainCols = M.cols.filter(c => !c.from);
+  const mainH = bh(mainCols.length), lkH = lk.map(L => bh(L.cols.length + 1)), H = Math.max(mainH, lkH.reduce((a, b) => a + b + 18, -18), 120) + 20;
+  let y = 10; const lkPos = lk.map((L, i) => { const p = {y}; y += lkH[i] + 18; return p; });
+  const colLine = (c, x, yy) => `<text x="${x + 12}" y="${yy}" class="md-tc">${esc(c.name.length > 26 ? c.name.slice(0, 25) + '…' : c.name)}</text><text x="${x + BW - 12}" y="${yy}" class="md-tr" text-anchor="end">${esc(ROLE_LABEL[c.role] || '')}</text>`;
+  const tbl = (x, yy, title, rowsN, cols, extra = '') => `<g><rect x="${x}" y="${yy}" width="${BW}" height="${bh(cols.length)}" rx="10" class="md-box"/><text x="${x + 12}" y="${yy + 22}" class="md-tt">${esc(title.length > 34 ? title.slice(0, 33) + '…' : title)}</text><text x="${x + 12}" y="${yy + 38}" class="md-tn">${rowsN.toLocaleString()} rows${extra}</text>
+    ${cols.slice(0, 8).map((c, i) => colLine(c, x, yy + 60 + i * 17)).join('')}${cols.length > 8 ? `<text x="${x + 12}" y="${yy + 60 + 8 * 17}" class="md-tn">and ${cols.length - 8} more</text>` : ''}</g>`;
+  const svg = `<svg viewBox="0 0 ${W} ${H}" class="md-svg" role="img" aria-label="Tables and links">
+    ${lk.map((L, i) => { const x1 = 20 + BW, y1 = 10 + 30, x2 = LX, y2 = lkPos[i].y + 30, mx = (x1 + x2) / 2, my = Math.min(y1, y2); return `<path d="M${x1} ${y1} C ${x1 + 90} ${y1}, ${x2 - 90} ${y2}, ${x2} ${y2}" class="md-link"/><text x="${mx}" y="${my - 12 + 14}" text-anchor="middle" class="md-lk" dy="-10">${esc(L.fkey)}</text><text x="${mx}" y="${my + 30}" text-anchor="middle" class="md-tn">many → one</text><text x="${mx}" y="${my + 45}" text-anchor="middle" class="md-tn">${L.matched} of ${L.total} matched</text>`; }).join('')}
+    ${tbl(20, 10, shortDs(name) + ' (main)', d.rows.length, mainCols)}
+    ${lk.map((L, i) => tbl(LX, lkPos[i].y, shortDs(L.ds), S.datasets[L.ds]?.rows?.length || 0, [{name: L.key, role: 'id'}, ...M.cols.filter(c => c.from === L.ds)])).join('')}
+    ${lk.length ? '' : `<text x="${LX - 20}" y="${H / 2}" class="md-tn">No lookup tables linked. Import a workbook with a lookup sheet (for example an employee list) to link it.</text>`}
+  </svg>`;
+  const sel = (opts, v, attrs) => `<select ${attrs}>${opts.map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+  const num = c => ['amount', 'rate', 'flag'].includes(c.role);
+  box.innerHTML = `<div class="md-sum">${roleChips}${lk.length ? `<span class="md-chip">${lk.length} link${lk.length > 1 ? 's' : ''}</span>` : ''}<span class="md-chip">${M.measures.length} measure${M.measures.length === 1 ? '' : 's'} added</span><span class="md-chip">${M.hierarchies.length} hierarch${M.hierarchies.length === 1 ? 'y' : 'ies'}</span></div>
+    ${svg}
+    ${lk.length ? `<div class="fc-sub">Links</div><ul class="chg-list">${lk.map((L, i) => `<li><b>${esc(shortDs(name))}.${esc(L.fkey)}</b> → <b>${esc(shortDs(L.ds))}.${esc(L.key)}</b>: ${esc(L.reason)}. Adds ${L.cols.map(esc).join(', ')}${L.skipped?.length ? ` <span class="hint">(${L.skipped.map(esc).join(', ')} already in the main table)</span>` : ''}. <button class="linkbtn" type="button" data-unlink="${i}">Remove link</button></li>`).join('')}</ul>` : ''}
+    <div class="fc-sub">Columns <span class="hint">· change a role and Miyar summarises and formats the column to match</span></div>
+    <div class="fc-tbl"><table><thead><tr><th>Column</th><th>Role</th><th>Summarise as</th><th>Format</th><th>Better when</th><th>Words Sahil knows</th><th>Why</th></tr></thead><tbody>${
+      M.cols.map((c, i) => `<tr><td><b>${esc(c.name)}</b>${c.from ? `<br><small>from ${esc(shortDs(c.from))}</small>` : ''}</td>
+        <td>${sel(Object.entries(ROLE_LABEL).filter(([k]) => c.type === 'date' ? k === 'date' : c.type === 'number' ? ['id', 'amount', 'rate', 'flag'].includes(k) : !['amount', 'rate', 'flag', 'date'].includes(k)), c.role, `data-mrole="${i}"`)}</td>
+        <td>${sel(Object.entries(AGG_LABEL).filter(([k]) => num(c) || ['dcount', 'count'].includes(k)), c.agg || ROLE_AGG[c.role], `data-magg="${i}"`)}</td>
+        <td>${num(c) ? sel([['auto', 'Auto'], ['number', 'Number'], ['decimal', 'Decimal'], ['currency', 'Currency'], ['percent', 'Percent']], (S.fmt[name] || {})[c.name] || 'auto', `data-mfmt="${i}"`) : '<span class="hint">–</span>'}</td>
+        <td>${num(c) ? sel([['high', 'Higher'], ['low', 'Lower']], c.low ? 'low' : 'high', `data-mlow="${i}"`) : '<span class="hint">–</span>'}</td>
+        <td><input type="text" data-msyn="${i}" value="${esc([...(c.mysyn || []), ...(c.syn || [])].join(', '))}" placeholder="other names" aria-label="Other names for ${esc(c.name)}"></td>
+        <td class="md-why">${esc(c.reason || '')}</td></tr>`).join('')}</tbody></table></div>
+    <div class="fc-sub">Measures added</div>
+    ${M.measures.length ? `<ul class="chg-list">${M.measures.map((m, i) => `<li><b>${esc(m.name)}</b> = <code>${esc(m.expr)}</code> <span class="hint">· ${esc(m.reason)}</span> <button class="linkbtn" type="button" data-mdel="${i}">Remove</button></li>`).join('')}</ul>` : '<p class="hint">None needed.</p>'}
+    <div class="fc-sub">Hierarchies <span class="hint">· drill-down paths</span></div>
+    <ul class="chg-list">${M.hierarchies.map((h, i) => `<li><b>${h.levels.map(l => esc(shortName(l))).join(' › ')}</b> <span class="hint">· ${esc(h.reason)}</span> <button class="linkbtn" type="button" data-mh="${i}">Add a drill-down chart</button></li>`).join('')}</ul>
+    <p class="chg-foot">Miyar builds this model when data is imported, and Ask Sahil can rebuild it (“create a semantic model”). It is saved with the data. The main table’s rows are not changed: linked columns are looked up when the report loads.</p>`;
+  const save_ = () => { save(); buildModel(); renderAll(); drawModel(); };
+  $$('[data-mrole]', box).forEach(s => s.onchange = () => { const c = M.cols[+s.dataset.mrole]; c.role = s.value; c.agg = ROLE_AGG[c.role]; c.reason = 'set by you'; c.user = true; if (c.role === 'rate' && !S.fmt[name][c.name]) S.fmt[name][c.name] = 'decimal'; save_(); });
+  $$('[data-magg]', box).forEach(s => s.onchange = () => { const c = M.cols[+s.dataset.magg]; c.agg = s.value; c.user = true; save_(); });
+  $$('[data-mfmt]', box).forEach(s => s.onchange = () => { const c = M.cols[+s.dataset.mfmt]; if (s.value === 'auto') delete S.fmt[name][c.name]; else S.fmt[name][c.name] = s.value; save_(); });
+  $$('[data-mlow]', box).forEach(s => s.onchange = () => { const c = M.cols[+s.dataset.mlow]; c.low = s.value === 'low'; c.user = true; save_(); });
+  $$('[data-msyn]', box).forEach(s => s.onchange = () => { const c = M.cols[+s.dataset.msyn]; const words = s.value.split(/[,،]/).map(x => x.trim()).filter(Boolean); c.mysyn = words.filter(w => !(c.syn || []).includes(w)); c.syn = (c.syn || []).filter(w => words.includes(w)); save(); });
+  $$('[data-mdel]', box).forEach(b => b.onclick = () => { const m = M.measures.splice(+b.dataset.mdel, 1)[0]; S.calcs[name] = (S.calcs[name] || []).filter(x => x.name !== m.name); save_(); });
+  $$('[data-unlink]', box).forEach(b => b.onclick = () => { const L = M.links.splice(+b.dataset.unlink, 1)[0]; M.cols = M.cols.filter(c => c.from !== L.ds); save_(); });
+  $$('[data-mh]', box).forEach(b => b.onclick = () => {
+    const h = M.hierarchies[+b.dataset.mh], main = M.cols.find(c => c.role === 'amount' && !c.from), mm = main ? {f: main.name, agg: 'sum'} : {f: RECORDS, agg: 'count'};
+    if (page()?.kind || !canEdit()){ toast('Open an ordinary page to add the chart.'); return; }
+    closeModal(); addVisual('column', {title: `${shortName(mm.f === RECORDS ? 'Rows' : mm.f)} by ${h.levels.map(shortName).join(' › ')}`, dims: h.levels, measures: [mm], drillMode: true, w: 6, h: 4});
+    toast('Added a drill-down chart: click a bar to go a level deeper.');
+  });
+}
+/* ---------- Ask Sahil and the model ---------- */
+function modelText(M, ar){
+  const name = shortDs(S.active), cnt = r => M.cols.filter(c => c.role === r);
+  const L = [ar ? `**نموذج البيانات لـ ${name}:**` : `**Semantic model for ${name}:**`];
+  for (const k of M.links || []) L.push(ar ? `- **ربط:** ${name}.${k.fkey} ← ${shortDs(k.ds)}.${k.key} (${k.matched} من ${k.total} متطابقة). يضيف ${k.cols.join('، ')}.` : `- **Link:** ${name}.${k.fkey} → ${shortDs(k.ds)}.${k.key} (${k.matched} of ${k.total} matched). Adds ${k.cols.join(', ')}.`);
+  const roles = Object.keys(ROLE_LABEL).filter(r => cnt(r).length).map(r => `${ROLE_LABEL[r]}: ${cnt(r).map(c => c.name).join(', ')}`);
+  L.push(ar ? `- **الأعمدة:** ${M.cols.length} عمود` : `- **Columns (${M.cols.length}):**`);
+  for (const r of roles) L.push(`  - ${r}`);
+  if (M.measures.length) L.push((ar ? '- **مقاييس مضافة:** ' : '- **Measures added:** ') + M.measures.map(m => m.name).join(', '));
+  if (M.hierarchies.length) L.push((ar ? '- **تسلسلات:** ' : '- **Hierarchies:** ') + M.hierarchies.map(h => h.levels.map(shortName).join(' › ')).join('; '));
+  const low = M.cols.filter(c => c.low).map(c => c.name);
+  if (low.length) L.push((ar ? '- **الأقل أفضل:** ' : '- **Lower is better:** ') + low.join(', '));
+  return L.join('\n');
+}
+const MODEL_CREATE = /\b(create|build|make|generate|set ?up|rebuild|refresh|redo|update)\b[^.?!]*\b(semantic|data)?\s*model\b|\bmodel (my|the|this) data\b/i, MODEL_CREATE_AR = /(أنشئ|انشئ|ابن|ابني|اعمل|حدّث|حدث|جهز|أعد بناء|اعد بناء)[^.؟!]*نموذج/;
+const MODEL_SHOW = /\b(explain|describe|show|what('?s| is)|view|open|summari[sz]e)\b[^.?!]*\b(semantic |data )?model\b/i, MODEL_SHOW_AR = /(اشرح|اعرض|ما هو|وضح|لخص)[^.؟!]*نموذج/;
+function sahilModel(q, ar){
+  if (MODEL_CREATE.test(q) || MODEL_CREATE_AR.test(q)){
+    const had = !!modelOf(S.active), M = autoModel(S.active); M.by = 'Ask Sahil'; save(); renderAll();
+    const kept = M.cols.filter(c => c.user || c.mysyn?.length).length;
+    return {text: (ar ? 'أنشأت نموذج البيانات من الأعمدة والقيم.' : `I ${had ? 'rebuilt' : 'built'} the semantic model from the columns and their values${kept ? `, keeping your ${kept} change${kept === 1 ? '' : 's'}` : ''}.`) + '\n\n' + modelText(M, ar) + (ar ? '\n\nيمكنك مراجعة كل قرار وتعديله في عرض النموذج.' : '\n\nYou can review and change every decision in the Model view.'),
+      action: {label: ar ? 'عرض النموذج' : 'View the model', act: 'model'}, did: [ar ? 'تم بناء النموذج' : 'Model built']};
+  }
+  if (MODEL_SHOW.test(q) || MODEL_SHOW_AR.test(q)){
+    let M = modelOf(S.active); if (!M){ M = autoModel(S.active); renderAll(); }
+    return {text: modelText(M, ar), action: {label: ar ? 'عرض النموذج' : 'View the model', act: 'model'}};
+  }
+  // corrections: "treat Check In as text", "Absences is lower is better"
+  const m1 = q.match(/\b(?:treat|set|mark|make|change)\s+(.+?)\s+(?:as|to)\s+(?:an?\s+)?(id|key|category|categories|amount|rate|price|flag|place|location|date|time|text)\b/i);
+  const m2 = q.match(/^(.+?)\s+(?:is\s+|are\s+)?(?:better\s+when\s+)?(lower|higher)(?:\s+is\s+better)?\s*\??$/i);
+  const M = modelOf(S.active);
+  const findCol = s => { const n = norm(s.replace(/^(the|column)\s+/i, '')); return M?.cols.find(c => norm(c.name) === n) || M?.cols.find(c => norm(c.name).includes(n) || n.includes(norm(c.name))); };
+  if (M && m1){ const c = findCol(m1[1]); if (c){ const map = {key: 'id', categories: 'category', price: 'rate', location: 'place'}, role = map[m1[2].toLowerCase()] || m1[2].toLowerCase();
+      if ((c.type === 'number') !== ['id', 'amount', 'rate', 'flag'].includes(role) && role !== 'id') return {text: ar ? `لا يمكن جعل ${c.name} ${ROLE_LABEL[role]}.` : `${c.name} holds ${c.type === 'number' ? 'numbers' : 'text'}, so it can't be a ${ROLE_LABEL[role].toLowerCase()}.`};
+      c.role = role; c.agg = ROLE_AGG[role]; c.reason = 'set by you, through Ask Sahil'; c.user = true; save(); buildModel(); renderAll();
+      return {text: ar ? `تم: **${c.name}** الآن ${ROLE_LABEL[role]}، ويُلخَّص كـ ${AGG_LABEL[c.agg]}.` : `Done: **${c.name}** is now a ${ROLE_LABEL[role].toLowerCase()}, summarised as ${AGG_LABEL[c.agg].toLowerCase()}.`, action: {label: ar ? 'عرض النموذج' : 'View the model', act: 'model'}}; } }
+  if (M && m2 && /better|lower|higher/i.test(q) && q.split(/\s+/).length <= 8){ const c = findCol(m2[1]); if (c && ['amount', 'rate', 'flag'].includes(c.role)){ c.low = m2[2].toLowerCase() === 'lower'; c.user = true; save(); renderAll();
+      return {text: `Done: for **${c.name}**, ${c.low ? 'lower' : 'higher'} is better. Cards and highlights colour its changes to match.`, action: {label: 'View the model', act: 'model'}}; } }
+  return null;
 }
 
 /* ============================== default report ============================== */
@@ -5245,6 +5552,8 @@ function scoreField(f, Q){
     if (stems(w).some(x => Q.toks.has(x))){ sc += 3; hit.add(w); }
     else if (w.length >= 5 && [...Q.toks].some(t => t.length >= 5 && lev(t, w) <= 1)){ sc += 2; hit.add(w); }
   }
+  const mine = modelCol(f.name)?.mysyn;
+  if (mine?.length && hasAny(Q, mine)){ sc += 4; fw.forEach(w => hit.add(w)); }
   for (const [concept, syn] of Object.entries(SYN)){
     const nsyn = syn.map(norm);
     const words = fw.filter(w => nsyn.includes(w) || nsyn.some(s => stems(w).includes(s)));
@@ -5266,7 +5575,12 @@ function parseQuestion(q){
   // ("average discount" is not a breakdown by "Discount Band"; "how many orders" is not "Avg Order Value")
   const covered = (x, others) => others.some(o => o.s > x.s ? true : o.s === x.s && o === others[0]) && [...x.hit].every(w => others.some(o => o.s >= x.s && o.hit.has(w)));
   const counting = hasAny(Q, INTENT.count) && !hasAny(Q, INTENT.avg) && !hasAny(Q, INTENT.total);
-  if (counting){ meas = meas.filter(x => !(dims[0] && [...x.hit].every(w => dims[0].hit.has(w)))); }
+  if (counting){
+    const sg = w => String(w).replace(/(ies)$/, 'y').replace(/s$/, ''), hasW = (set, w) => [...set].some(x => sg(x) === sg(w));
+    const cover = dims.filter(x => meas.some(mm => [...x.hit].every(w => hasW(mm.hit, w))));   // breakdowns named only by the counted thing's words
+    if (cover.length && cover.length < dims.length) dims = dims.filter(x => !cover.includes(x));
+    meas = meas.filter(x => !(dims[0] && [...x.hit].every(w => dims[0].hit.has(w))));
+  }
   else dims = dims.filter(x => !covered(x, meas));
   Q.measures = meas.filter(x => x.s >= meas[0]?.s - 1).map(x => x.f.name).slice(0, 3);
   Q.dims = dims.map(x => x.f.name);
@@ -5335,6 +5649,7 @@ function sahil(q){
   const ctx = chat.ctx || {};
   const followUp = /^(and|what about|how about|also|و|وماذا عن|ماذا عن|وكم|وما|طيب)\b/.test(Q.qn) || (!Q.measures.length && !Q.dims.length && (Q.values.length || Q.years.length || Q.months.length));
   if (I.help) return {text: helpText(ar)};
+  { const mres = sahilModel(q, ar); if (mres) return mres; }
   if (/\b(what('?s| has| have)? (changed|new)|changes? since|since (last|yesterday|the last)|anything new)\b/i.test(q) || /(ما|ماذا) (الذي )?(تغير|تغيّر)|ما الجديد|منذ آخر/.test(q)) return {text: changesText(ar, q)};
   if (followUp && ctx.kind){
     if (ctx.kind === 'trend' && !Q.dims.length) I.trend = true;
@@ -5613,6 +5928,7 @@ function renderChatMsg(m){
   if (m.role === 'user'){ el.textContent = m.text; return; }
   el.innerHTML = (m.pending ? `<div class="st busy">${esc(T().thinking)}</div>` : mdLite(m.text || ''))
     + (m.chart && !m.pending ? `<div class="mini-chart"></div><button class="btn sm" type="button" data-add="${i}" ${m.addedTo ? 'disabled' : ''}>${esc(m.addedTo ? T().added : T().addChart)}</button>` : '')
+    + (m.action && !m.pending ? `<button class="btn sm" type="button" data-chatact="${esc(m.action.act)}">${esc(m.action.label)}</button>` : '')
     + (m.did?.length ? `<div class="did">${m.did.map(d => `<span dir="auto">✓ ${esc(d)}</span>`).join('')}</div>` : '');
   const box = $('.mini-chart', el);
   if (box){
@@ -5654,6 +5970,8 @@ $('#chat').addEventListener('click', e => {
   if (lg){ CH.lang = lg; try { localStorage.setItem('miyar-chat-lang', lg); } catch {} return renderChat(); }
   const add = e.target.closest('[data-add]');
   if (add){ const m = curChat().msgs[+add.dataset.add]; addChartFromChat(m); return renderChat(); }
+  const act = e.target.closest('[data-chatact]')?.dataset.chatact;
+  if (act === 'model'){ closeChat(); return openModel(); }
   const c = e.target.closest('[data-c]')?.dataset.c;
   if (c === 'close') closeChat();
   if (c === 'clear'){ CHATS[S.reportId] = {msgs: [], ctx: {}}; renderChat(); }

@@ -1,6 +1,6 @@
 # Miyar security summary
 
-For IT security and compliance review. Version **1.8.0** (git tag `v1.8.0`; 1.0.0 is commit 317134e).
+For IT security and compliance review. Version **1.9.0** (git tag `v1.9.0`; 1.0.0 is commit 317134e).
 
 ## What to deploy
 
@@ -18,6 +18,7 @@ Use the **secured build** in [`secure/`](secure/). It is the same app as `index.
 - **Imported files** (Excel, CSV, JSON, PDF) are read **inside the browser**. Nothing is uploaded, and nothing is sent to Anthropic, Microsoft or any analytics service. *Ask Sahil* answers questions with code that runs in the page; it is not an online AI service.
 - **Without a server**, reports and data are kept in the browser's local storage (`miyar-v2`) on that computer. That storage is **not encrypted**, and it stays until **Start over** is used or browser data is cleared. Do not use the browser-only mode on shared computers for sensitive data.
 - **What changed snapshots** are kept in the browser's local storage (`miyar-snaps-v1`), with or without a server. They hold only aggregate figures: report totals, monthly values, and figures per breakdown value, which can include names such as employee names with their own figures. They never hold the rows. Up to 30 are kept per report; **Start over** or **Delete all snapshots** removes them.
+- **The semantic model** (column roles, links, measures, hierarchies) is worked out in the browser from the data already loaded, and saved with the dataset's formats: in the browser's storage, or on Miyar server with the dataset. Linked lookup columns are looked up when a report loads; the stored rows are not changed.
 - **With Miyar server**, reports are stored in your PostgreSQL database and kept by your own backup and retention rules.
 
 ## Network: what the secured build is allowed to do
@@ -84,12 +85,12 @@ cd secure && sha256sum -c SHA256SUMS
 Every line should end in `OK`. `build.json` records the version, the source commit, the security policy, each library's integrity hash, and the size and SHA-256 of every file. To reproduce the build from source:
 
 ```bash
-git checkout v1.8.0 && cd tools && npm ci && npm run build:secure
+git checkout v1.9.0 && cd tools && npm ci && npm run build:secure
 ```
 
 ## Versions
 
-- Releases are git tags (`v1.0.0`, `v1.1.0`, `v1.2.0`, `v1.3.0`, `v1.3.1`, `v1.3.2`, `v1.4.0`, `v1.4.1`, `v1.5.0`, `v1.5.1`, `v1.6.0`, `v1.6.1`, `v1.6.2`, `v1.7.0`, `v1.8.0`, …).
-- The version shows in the **Report** dialog and on the logo tooltip ("Miyar 1.8.0 · secured build").
+- Releases are git tags (`v1.0.0`, `v1.1.0`, `v1.2.0`, `v1.3.0`, `v1.3.1`, `v1.3.2`, `v1.4.0`, `v1.4.1`, `v1.5.0`, `v1.5.1`, `v1.6.0`, `v1.6.1`, `v1.6.2`, `v1.7.0`, `v1.8.0`, `v1.9.0`, …).
+- The version shows in the **Report** dialog and on the logo tooltip ("Miyar 1.9.0 · secured build").
 - Approve a specific tag and its `SHA256SUMS`. A new version needs a new review.
 - Report security issues privately to the repository owner, not as public issues.
