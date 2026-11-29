@@ -18,13 +18,14 @@ It needs an internet connection the first time, to load these libraries from cdn
 ## Features
 
 - Import Excel, PDF tables, CSV/TSV, JSON and HTML tables, with a preview before loading
-- 27 visual types: charts, KPI cards, tables, matrix, slicers, gauges, Sankey diagrams, calendar heatmaps and more
+- 28 visual types: charts, KPI cards, tables, matrix, slicers, gauges, maps, Sankey diagrams, calendar heatmaps and more
+- **Map**: bubbles for cities (a built-in list of Saudi, Gulf and major world cities, in English and Arabic) or for latitude/longitude columns, and shaded countries for country names; works offline, with no map service
 - **Ask Sahil**: a built-in assistant that answers questions about the data in English or Arabic, with charts; a bubble in the corner shows an example question from the current report, and clicking it asks it
 - **Forecast & what-if**: projects any measure for the next 3, 6 or 12 months with a likely range, and plans "what if" changes, such as people taking more leave and its effect on days worked, team and department availability, and leave allowances
 - **Highlights**: a moving strip of insights the cards don't show: the biggest movers, recent months against earlier ones, streaks and records, best and weakest against the average, concentration, your selection against everyone, and next month's forecast. Click one to filter the report
 - **What changed since last time**: Miyar saves a snapshot of each report's figures the first time you open it each day, and you can save named ones before a meeting. The **Changes** button compares the report now with any snapshot, or with a date picked from a calendar (the snapshot from that day, or the report rebuilt from the rows dated up to it): new data, headline figures, biggest moves, where changes came from, corrections to earlier months, and new or missing people or items. Snapshots stay in the browser and hold figures only, never rows
 - **Detailed report behind any number**: click a figure on a card, a table or matrix cell, or a total (or right-click a chart and choose **Open detailed report**) to see the rows that make it up as a table, with search, sorting, grouping, a switch between rows that count and all rows in context, and export to Excel. **Back** or Esc returns to the page
-- **Employee attendance sample**: 18 fictional employees, three per department, with daily attendance for January to October 2026; opens on first start, with a multi-select employee filter
+- **Employee attendance sample**: 18 fictional employees, three per department, with daily attendance for January to October 2026; opens on first start, with a multi-select employee filter and a map of attendance by location
 - Company sign-in (Microsoft Entra ID, Google, Okta, Keycloak or any OpenID Connect provider), shared reports, roles and an activity log with **Miyar server**. See [server/README.md](server/README.md)
 - Live data sources through **Miyar Gateway**: SAP HANA, SAP S/4HANA and BW (OData), Oracle, Databricks, Snowflake, BigQuery, SQL Server, Azure Synapse, PostgreSQL, Redshift, MySQL and OData feeds. See [gateway/README.md](gateway/README.md)
 - Cross-filtering, drill-down hierarchies, drill-through detail pages, calculated fields

@@ -1,9 +1,9 @@
 {
   "name": "Miyar",
-  "version": "1.5.1",
+  "version": "1.6.0",
   "flavour": "secured",
-  "sourceCommit": "c07b899",
-  "contentSecurityPolicy": "default-src 'none'; script-src 'self' 'sha256-MrP6bwtlpp0+LG9YbfPvqBCLiO9za21fVaxdcLonHL0=' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'",
+  "sourceCommit": "be53772",
+  "contentSecurityPolicy": "default-src 'none'; script-src 'self' 'sha256-qPCuq8URoPORLf+eFTPTtx0y2/3UK+XsF968y3/uy1Y=' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'",
   "libraries": [
     {
       "name": "echarts",
@@ -78,7 +78,7 @@
     {
       "path": "csp.txt",
       "bytes": 307,
-      "sha256": "3b63182d2cc3ee683d76a9d1855118b34443c6fb9398a6c85472c018de0df7dc"
+      "sha256": "47fa776b827603b913e9916d8fee754390074b5a75fd73f1452edc6fdcc1ca1d"
     },
     {
       "path": "fonts/ibm-plex-mono-latin-400-normal.woff2",
@@ -132,8 +132,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 456217,
-      "sha256": "8906c790ae7e07e5d4dc7a7c23d62ddc24abc927001db414b8ea5bea953c6716"
+      "bytes": 524858,
+      "sha256": "2456b6b46c84a4be2e4515ab6e134c1bf31cab693d05a24994f2b88d281f2d59"
     },
     {
       "path": "vendor/echarts-5.4.3.min.js",
