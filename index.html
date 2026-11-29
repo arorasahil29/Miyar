@@ -275,6 +275,17 @@ body.exporting .fc-what{grid-template-columns:260px minmax(0,1fr)!important}
 .md-svg{width:100%;max-width:880px;height:auto;display:block;margin:4px 0 6px}
 .md-box{fill:var(--surface);stroke:var(--line2);stroke-width:1.2}
 .md-tt{font:600 13px var(--f-ui);fill:var(--ink)}.md-tn{font:11px var(--f-ui);fill:var(--ink3)}.md-tc{font:12px var(--f-ui);fill:var(--ink)}.md-tr{font:11px var(--f-ui);fill:var(--ink3)}
+.w-mode{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;text-align:left}
+.w-mode label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line2);border-radius:10px;padding:10px 12px;cursor:pointer;background:var(--surface)}
+.w-mode label.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.w-mode input{margin-top:3px;accent-color:var(--accent)}.w-mode b{display:block;font-size:13px}.w-mode small{color:var(--ink2);font-size:12px;line-height:1.4}
+.md-add{border:1px dashed var(--line2);border-radius:10px;padding:10px 12px;margin:8px 0 4px;display:flex;flex-direction:column;gap:8px}
+.md-add-h{display:flex;flex-direction:column;gap:2px}.md-add-h .hint{font-size:12px}
+.md-add-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px}
+.md-add-r label{display:inline-flex;align-items:center;gap:6px}
+.md-add-r select{padding:4px 7px;border:1px solid var(--line2);border-radius:6px;background:var(--panel);color:var(--ink);max-width:240px}
+.md-add p{margin:0}.md-warn{color:var(--bad)}
+@media (max-width:820px){ .w-mode{grid-template-columns:1fr} }
 .md-link{fill:none;stroke:var(--accent);stroke-width:2;stroke-dasharray:5 4}.md-lk{font:600 12px var(--f-ui);fill:var(--accent)}
 #mdBody .fc-tbl select{padding:3px 6px;border:1px solid var(--line2);border-radius:6px;background:var(--panel);color:var(--ink);font-size:12px}
 #mdBody .fc-tbl input{padding:3px 6px;border:1px solid var(--line2);border-radius:6px;background:var(--panel);color:var(--ink);font-size:12px;width:170px}
@@ -776,7 +787,7 @@ const store = {
 
 /* Version and build. The secured build (tools/build-secure.mjs) marks itself with <meta name="miyar-build" content="secure">,
    serves every library and font from its own folder, and lists their SHA-384 hashes in #miyar-integrity. */
-const MIYAR_VERSION = '1.9.0';
+const MIYAR_VERSION = '1.9.1';
 const SECURE = document.querySelector('meta[name="miyar-build"]')?.content === 'secure';
 const INTEGRITY = (() => { try { return JSON.parse(document.getElementById('miyar-integrity')?.textContent || '{}'); } catch { return {}; } })();
 const BUILD_LABEL = `Miyar ${MIYAR_VERSION}${SECURE ? ' · secured build' : ''}`;
@@ -2136,12 +2147,16 @@ function welcomeHtml(){
       + `<div class="sheet-actions"><button class="btn" type="button" data-w="back">← Back</button></div>`;
   } else if (W.step === 'sheets'){
     const okCount = W.info.filter(x => !x.err).length;
-    head = [`“${W.name}” has ${W.info.length} sheets`, 'Tick the sheets you want to analyse. Each one becomes a page with its own dashboard.'];
+    head = [`“${W.name}” has ${W.info.length} sheets`, W.sel.size > 1 ? 'Tick the sheets you want to analyse, then choose below: a page for each, or one semantic model that links them.' : 'Tick the sheets you want to analyse. Each one becomes a page with its own dashboard; tick two or more to link them into one semantic model.'];
     body = `<div class="sheet-cards">${W.info.map((x, n) => `<label class="sheet-card ${x.err ? 'off' : ''}"><input type="checkbox" data-si="${n}" ${W.sel.has(n) ? 'checked' : ''} ${x.err ? 'disabled' : ''}>
         <div><b title="${esc(x.name)}">${esc(x.name)}</b><small>${x.err ? 'No table found in this sheet' : `${x.rows.toLocaleString()} rows · ${x.cols.length} columns`}</small>${x.err ? '' : `<span class="cols" title="${esc(x.cols.join(', '))}">${esc(x.cols.slice(0, 6).join(' · '))}</span>`}</div></label>`).join('')}</div>
       <div class="sheet-actions"><button class="btn ghost" type="button" data-w="back">← Choose another file</button>
         ${okCount > 1 ? `<button class="btn" type="button" data-w="all">${W.sel.size === okCount ? 'Clear all' : 'Select all'}</button>` : ''}
-        <button class="btn primary" type="button" id="wBuild" ${W.sel.size ? '' : 'disabled'}>Build dashboard${W.sel.size > 1 ? ` · ${W.sel.size} pages` : ''}</button></div>`;
+        <button class="btn primary" type="button" id="wBuild" ${W.sel.size ? '' : 'disabled'}>${W.sel.size > 1 && W.mode === 'model' ? `Build model from ${W.sel.size} sheets` : `Build dashboard${W.sel.size > 1 ? ` · ${W.sel.size} pages` : ''}`}</button></div>
+      ${W.sel.size > 1 ? `<div class="w-mode" role="radiogroup" aria-label="How to use the sheets">
+        <label class="${W.mode !== 'model' ? 'on' : ''}"><input type="radio" name="wmode" value="pages" ${W.mode !== 'model' ? 'checked' : ''}><span><b>A page for each sheet</b><small>Each sheet gets its own dashboard.</small></span></label>
+        <label class="${W.mode === 'model' ? 'on' : ''}"><input type="radio" name="wmode" value="model" ${W.mode === 'model' ? 'checked' : ''}><span><b>One semantic model: link the sheets</b><small>Miyar finds the main table and links the others to it by matching keys (for example an employee list by Employee ID), then builds one dashboard with all their fields.</small></span></label>
+      </div>` : ''}`;
   } else {
     head = ['Welcome to Miyar', 'Bring in your data and Miyar builds the dashboard for you: key figures, trends, breakdowns and a detail table. You can change everything afterwards.'];
     const chips = ['SAP', 'Oracle', 'Databricks', 'SQL Server', 'Snowflake', 'BigQuery'];
@@ -2183,6 +2198,7 @@ function bindWelcome(){
   });
   $$('[data-c]', root).forEach(b => b.onclick = () => { SRC.want = b.dataset.c; openData('sources'); });
   $$('[data-si]', root).forEach(cb => cb.onchange = () => { const n = +cb.dataset.si; cb.checked ? W.sel.add(n) : W.sel.delete(n); renderCanvas(); });
+  $$('[name="wmode"]', root).forEach(r => r.onchange = () => { W.mode = r.value; renderCanvas(); });
   $('#wBuild')?.addEventListener('click', buildSelectedSheets);
 }
 /* Step 1 → 2: read the file. A single table is built straight away; a workbook shows its sheets to pick from. */
@@ -2207,6 +2223,7 @@ async function buildSelectedSheets(){
   const picks = [...W.sel].sort((a, b) => a - b);
   const btn = $('#wBuild'); if (btn){ btn.disabled = true; btn.textContent = 'Building…'; }
   await frame();
+  if (W.mode === 'model' && picks.length > 1) return buildSheetModel(picks);
   let first = null;
   for (const n of picks){
     const sh = W.sheets[n], t = sh.get();
@@ -2220,6 +2237,21 @@ async function buildSelectedSheets(){
   S.pageIdx = first ?? 0; S.selected = null; renderAll();
   const left = BOOK ? BOOK.sheets.length - BOOK.opened.size : 0;
   toast(`Built ${picks.length} page${picks.length === 1 ? '' : 's'} from “${W.name}”.${linked.length ? ` Linked ${linked.join('; ')}.` : ''}${left ? ` ${left} more sheet${left === 1 ? '' : 's'} can be added from the report menu.` : ''}`, 'View model', () => openModel());
+}
+/* Several sheets, one model: load them all, link the lookups to the main table, build one dashboard */
+function buildSheetModel(picks){
+  const cur = curReport(), blank = cur && !ds() && !S.pages.some(pg => pg.visuals.length);
+  const names = picks.map(n => { const sh = W.sheets[n], t = sh.get(); BOOK?.opened.add(n); return loadDataset(`${W.name} – ${sh.name}`, t.names, t.records); });
+  const {main, M} = modelFromTables(names, 'you, from the sheets you picked');
+  if (blank){ cur.name = W.name; S.pages = []; }
+  S.active = main; S.dt = null; buildModel();
+  autoBuild(shortDs(main));
+  S.pageIdx = S.pages.length - 1; S.selected = null;
+  W.step = 'start'; W.sheets = null; W.mode = 'pages';
+  renderAll();
+  openModel();
+  toast(M.links.length ? `Built a model from ${names.length} sheets: ${shortDs(main)} is the main table, linked to ${M.links.map(L => `${shortDs(L.ds)} on ${L.fkey}`).join(' and ')}.${M.unlinked.length ? ` ${M.unlinked.map(shortDs).join(', ')} could not be linked automatically: link ${M.unlinked.length > 1 ? 'them' : 'it'} by hand in the Model view.` : ''}`
+    : `Loaded ${names.length} sheets. No matching keys were found, so ${shortDs(main)} is the main table on its own: link the others by hand in the Model view.`);
 }
 /* The last workbook with several sheets stays available, so its other sheets can be added as pages without uploading again. */
 let BOOK = null;   // {base, sheets: [{name, get}], opened: Set of sheet indexes}
@@ -5098,10 +5130,10 @@ function relatedSets(name){
   return [...out].filter(n => S.datasets[n]?.rows?.length);
 }
 const SAMPLE_LINKS = {[ATT_NAME]: [EMP_NAME]};
-function findLinks(name){
+function findLinks(name, cands){
   const d = S.datasets[name]; if (!d?.rows?.length) return [];
   const links = [], have = new Set(d.columns.map(c => norm(c.name)));
-  for (const ln of relatedSets(name)){
+  for (const ln of (cands || relatedSets(name)).filter(n => n !== name && S.datasets[n]?.rows?.length)){
     const L = S.datasets[ln]; if (L.rows.length >= d.rows.length) continue;   // a lookup has fewer rows than the main table
     let best = null;
     for (const kc of L.columns){
@@ -5169,13 +5201,22 @@ function findHierarchies(cols, rows, date){
   for (const ch of kept.slice(0, 4)) H.push({levels: ch, reason: ch.slice(1).map((c, i) => `each ${c} belongs to one ${ch[i]}`).join('; ')});
   return H;
 }
-function analyzeModel(name){
+function analyzeModel(name, opts = {}){
   const d = S.datasets[name]; if (!d?.rows) return null;
-  const links = findLinks(name), maps = joinMaps(links);
+  const old = opts.fresh ? null : modelOf(name);
+  const tables = [...new Set([...(opts.with || []), ...(old?.tables || []), ...(old?.links || []).map(L => L.ds)])].filter(n => n !== name && S.datasets[n]);
+  const links = findLinks(name, [...new Set([...relatedSets(name), ...tables])]);
+  for (const L of old?.links || []) if (L.manual && S.datasets[L.ds]?.rows && !links.some(x => x.ds === L.ds)){   // links made by hand are kept
+    const r = linkTables(name, L.ds, L.fkey, L.key); if (r.link) links.push(r.link); }
+  const maps = joinMaps(links);
   const step = Math.max(1, Math.ceil(d.rows.length / 6000));
   const rows = d.rows.filter((_, i) => i % step === 0).map(r => { if (!maps.length) return r; const o = {...r}; for (const {L, m} of maps){ const lr = m.get(keyOf(r[L.fkey])); for (const c of L.cols) o[c] = lr ? lr[c] ?? null : null; } return o; });
   const cols = d.columns.map(c => classify(c, rows.map(r => r[c.name]), rows.length));
-  for (const L of links){ const ld = S.datasets[L.ds]; for (const c of ld.columns.filter(c => L.cols.includes(c.name))) cols.push({...classify(c, ld.rows.map(r => r[c.name]), ld.rows.length), from: L.ds}); }
+  for (const L of links){ const ld = S.datasets[L.ds]; for (const c of ld.columns.filter(c => L.cols.includes(c.name))){
+    const k = {...classify(c, ld.rows.map(r => r[c.name]), ld.rows.length), from: L.ds};
+    // a number about each looked-up item repeats on every row of the main table: adding it up would count it once per row
+    if (['amount', 'flag'].includes(k.role)){ k.role = 'rate'; k.reason = `a value about each ${L.key}, repeated on every ${shortDs(name)} row: averaged, because adding it up would count it once per row`; }
+    cols.push(k); } }
   for (const c of cols){ c.agg = ROLE_AGG[c.role]; c.syn = autoSyn(c.name); }
   const date = cols.find(c => c.role === 'date' && !c.from)?.name;
   const measures = [];
@@ -5184,7 +5225,39 @@ function analyzeModel(name){
   const ents = cols.filter(c => c.role === 'id' && !c.from && c.name !== entityOf(c.name));
   for (const c of ents.slice(0, 2)){ const nm = `Number of ${pluralW(entityOf(c.name))}`; if (!existing.clash(nm, `DCOUNT([${c.name}])`)) measures.push({name: nm, expr: `DCOUNT([${c.name}])`, fmt: 'number', reason: `counts each ${entityOf(c.name).toLowerCase()} once, however many rows they have`}); }
   for (const c of cols.filter(c => c.role === 'flag' && !c.from).slice(0, 6)){ const nm = `${c.name} %`; if (!existing.clash(nm, `AVG([${c.name}])`)) measures.push({name: nm, expr: `AVG([${c.name}])`, fmt: 'percent', reason: `the share of rows where ${c.name} is yes`}); }
-  return {cols, links, measures, hierarchies: findHierarchies(cols, rows, date), built: Date.now(), rows: d.rows.length};
+  const allTables = [...new Set([...tables, ...links.map(L => L.ds)])];
+  return {cols, links, measures, hierarchies: findHierarchies(cols, rows, date), built: Date.now(), rows: d.rows.length, tables: allTables, unlinked: allTables.filter(t => !links.some(L => L.ds === t))};
+}
+/* a link chosen by hand: the lookup column must hold each value once */
+function linkTables(main, lookup, fkey, key){
+  const d = S.datasets[main], L = S.datasets[lookup];
+  if (!d?.rows || !L?.rows) return {err: 'That table is not loaded.'};
+  if (!d.columns.some(c => c.name === fkey) || !L.columns.some(c => c.name === key)) return {err: 'Pick a column on each side.'};
+  const kv = L.rows.map(r => keyOf(r[key])), ks = new Set(kv);
+  if (ks.size !== kv.length) return {err: `${key} repeats in ${shortDs(lookup)} (${(kv.length - ks.size).toLocaleString()} repeated values). A lookup needs each value once, so Miyar would not know which row to use.`};
+  const fv = new Set(d.rows.map(r => keyOf(r[fkey]))); fv.delete('(Blank)');
+  let hit = 0; for (const v of fv) if (ks.has(v)) hit++;
+  if (!hit) return {err: `None of the ${fv.size.toLocaleString()} ${fkey} values are found in ${shortDs(lookup)}.${key}.`};
+  const have = new Set(d.columns.map(c => norm(c.name)));
+  const cols = L.columns.map(c => c.name).filter(c => c !== key && !have.has(norm(c)));
+  if (!cols.length) return {err: `${shortDs(lookup)} has no columns that the main table does not already have.`};
+  return {link: {ds: lookup, key, fkey, cols, skipped: L.columns.map(c => c.name).filter(c => c !== key && have.has(norm(c))), matched: hit, total: fv.size, manual: true,
+    reason: `linked by you: ${hit} of ${fv.size} ${fkey} values are found in ${shortDs(lookup)}`}, hit, total: fv.size};
+}
+/* one model from several tables: the main table is the one the others link to (or the biggest) */
+function modelFromTables(names, by){
+  let best = null;
+  for (const n of names){ const links = findLinks(n, names.filter(x => x !== n)), score = links.length * 1e9 + (S.datasets[n].rows?.length || 0); if (!best || score > best.score) best = {n, score}; }
+  const main = best.n, M = autoModel(main, {with: names.filter(x => x !== main), fresh: true});
+  if (by) M.by = by;
+  save();
+  return {main, M};
+}
+async function loadSheetNamed(sheetName){
+  if (!BOOK) return null;
+  const i = BOOK.sheets.findIndex(sh => sh.name === sheetName); if (i < 0) return null;
+  const name = `${BOOK.base} – ${sheetName}`; if (S.datasets[name]) return name;
+  const t = BOOK.sheets[i].get(); BOOK.opened.add(i); return loadDataset(name, t.names, t.records);
 }
 function autoSyn(name){
   const fw = fieldWords(name), out = new Set();
@@ -5202,7 +5275,7 @@ function applyModel(name, model, {keepFormats = true} = {}){
   if (S.active === name){ buildModel(); }
 }
 function autoModel(name, opts = {}){
-  const old = modelOf(name), m = analyzeModel(name);
+  const old = modelOf(name), m = analyzeModel(name, opts);
   if (m && old && !opts.fresh) for (const c of m.cols){ const o = old.cols.find(x => x.name === c.name); if (!o) continue;
     if (o.user) Object.assign(c, {role: o.role, agg: o.agg, low: o.low, reason: o.reason, user: true});
     if (o.mysyn?.length) c.mysyn = o.mysyn; }
@@ -5258,6 +5331,24 @@ function drawModel(){
   box.innerHTML = `<div class="md-sum">${roleChips}${lk.length ? `<span class="md-chip">${lk.length} link${lk.length > 1 ? 's' : ''}</span>` : ''}<span class="md-chip">${M.measures.length} measure${M.measures.length === 1 ? '' : 's'} added</span><span class="md-chip">${M.hierarchies.length} hierarch${M.hierarchies.length === 1 ? 'y' : 'ies'}</span></div>
     ${svg}
     ${lk.length ? `<div class="fc-sub">Links</div><ul class="chg-list">${lk.map((L, i) => `<li><b>${esc(shortDs(name))}.${esc(L.fkey)}</b> → <b>${esc(shortDs(L.ds))}.${esc(L.key)}</b>: ${esc(L.reason)}. Adds ${L.cols.map(esc).join(', ')}${L.skipped?.length ? ` <span class="hint">(${L.skipped.map(esc).join(', ')} already in the main table)</span>` : ''}. <button class="linkbtn" type="button" data-unlink="${i}">Remove link</button></li>`).join('')}</ul>` : ''}
+    <div class="fc-sub">Tables in the model</div>
+    <ul class="chg-list"><li><b>${esc(shortDs(name))}</b> <span class="hint">· main table, ${d.rows.length.toLocaleString()} rows</span></li>${lk.map(L => `<li><b>${esc(shortDs(L.ds))}</b> <span class="hint">· lookup, linked on ${esc(L.fkey)}</span></li>`).join('')}${(M.unlinked || []).filter(t => S.datasets[t]).map(t => `<li><b>${esc(shortDs(t))}</b> <span class="md-warn">· not linked yet: pick it below and choose the matching columns</span></li>`).join('')}</ul>
+    <div class="md-add">
+      <div class="md-add-h"><b>Add a table to the model</b><span class="hint">A lookup table has one row per item (for example per product, branch or employee), with more about it. Pick a loaded table, another sheet of the workbook, or upload a file.</span></div>
+      <div class="md-add-r">
+        <label>Table <select id="mdT"><option value="">Choose…</option>${addables(name).map(o => `<option value="${esc(o.v)}">${esc(o.l)}</option>`).join('')}</select></label>
+        <label class="btn sm md-up">Upload a file…<input type="file" id="mdFile" accept="${ACCEPT}" hidden></label>
+        <button class="btn sm primary" type="button" id="mdAuto" disabled>Link automatically</button>
+      </div>
+      <div class="md-add-r" id="mdHand" hidden>
+        <span>or by hand:</span>
+        <label><b>${esc(shortDs(name))}</b> column <select id="mdF">${d.columns.filter(c => c.type !== 'date').map(c => `<option ${c.name === (M.cols.find(x => x.role === 'id' && !x.from)?.name) ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+        <span>matches</span><label><span id="mdTn"></span> column <select id="mdK"></select></label>
+        <span id="mdMatch" class="hint"></span>
+        <button class="btn sm" type="button" id="mdLink" disabled>Link</button>
+      </div>
+      <p id="mdMsg" class="hint" aria-live="polite"></p>
+    </div>
     <div class="fc-sub">Columns <span class="hint">· change a role and Miyar summarises and formats the column to match</span></div>
     <div class="fc-tbl"><table><thead><tr><th>Column</th><th>Role</th><th>Summarise as</th><th>Format</th><th>Better when</th><th>Words Sahil knows</th><th>Why</th></tr></thead><tbody>${
       M.cols.map((c, i) => `<tr><td><b>${esc(c.name)}</b>${c.from ? `<br><small>from ${esc(shortDs(c.from))}</small>` : ''}</td>
@@ -5280,12 +5371,61 @@ function drawModel(){
   $$('[data-msyn]', box).forEach(s => s.onchange = () => { const c = M.cols[+s.dataset.msyn]; const words = s.value.split(/[,،]/).map(x => x.trim()).filter(Boolean); c.mysyn = words.filter(w => !(c.syn || []).includes(w)); c.syn = (c.syn || []).filter(w => words.includes(w)); save(); });
   $$('[data-mdel]', box).forEach(b => b.onclick = () => { const m = M.measures.splice(+b.dataset.mdel, 1)[0]; S.calcs[name] = (S.calcs[name] || []).filter(x => x.name !== m.name); save_(); });
   $$('[data-unlink]', box).forEach(b => b.onclick = () => { const L = M.links.splice(+b.dataset.unlink, 1)[0]; M.cols = M.cols.filter(c => c.from !== L.ds); save_(); });
+  bindModelAdd(name);
   $$('[data-mh]', box).forEach(b => b.onclick = () => {
     const h = M.hierarchies[+b.dataset.mh], main = M.cols.find(c => c.role === 'amount' && !c.from), mm = main ? {f: main.name, agg: 'sum'} : {f: RECORDS, agg: 'count'};
     if (page()?.kind || !canEdit()){ toast('Open an ordinary page to add the chart.'); return; }
     closeModal(); addVisual('column', {title: `${shortName(mm.f === RECORDS ? 'Rows' : mm.f)} by ${h.levels.map(shortName).join(' › ')}`, dims: h.levels, measures: [mm], drillMode: true, w: 6, h: 4});
     toast('Added a drill-down chart: click a bar to go a level deeper.');
   });
+}
+/* tables that could join the model: loaded datasets and the workbook's other sheets */
+function addables(name){
+  const M = modelOf(name), inModel = new Set([name, ...(M?.links || []).map(L => L.ds)]), out = [];
+  for (const n of Object.keys(S.datasets)) if (!inModel.has(n) && !SAMPLES[n]?.hidden) out.push({v: 'ds:' + n, l: shortDs(n) + (S.datasets[n].rows ? ` (${S.datasets[n].rows.length.toLocaleString()} rows)` : '')});
+  if (BOOK) for (const sh of BOOK.sheets) if (!S.datasets[`${BOOK.base} – ${sh.name}`]) out.push({v: 'sheet:' + sh.name, l: `${sh.name} (sheet in ${BOOK.base})`});
+  return out;
+}
+function bindModelAdd(name){
+  const T = $('#mdT'), F = $('#mdF'), K = $('#mdK'), msg = $('#mdMsg'); if (!T) return;
+  let table = null;
+  const say = (t, err) => { msg.innerHTML = t; msg.className = err ? 'md-warn' : 'hint'; };
+  const check = () => { if (!table) return; const r = linkTables(name, table, F.value, K.value);
+    $('#mdMatch').innerHTML = r.err ? `<span class="md-warn">${esc(r.err)}</span>` : `<b>${r.hit}</b> of ${r.total} ${esc(F.value)} values match`; $('#mdLink').disabled = !!r.err; };
+  const pick = async () => {
+    say(''); table = null; $('#mdAuto').disabled = true; $('#mdHand').hidden = true;
+    const v = T.value; if (!v) return;
+    if (v.startsWith('sheet:')) table = await loadSheetNamed(v.slice(6)); else table = v.slice(3);
+    if (!table || !S.datasets[table]?.rows){ if (S.datasets[table]?.serverId){ await fetchRows(table); } else { say('That table could not be loaded.', true); return; } }
+    const L = S.datasets[table];
+    $('#mdTn').textContent = shortDs(table);
+    // suggest the column with the same name as the main table's, or the first one whose values are all different
+    const same = L.columns.find(c => c.name === F.value) || L.columns.find(c => new Set(L.rows.map(r => keyOf(r[c.name]))).size === L.rows.length);
+    K.innerHTML = L.columns.filter(c => c.type !== 'date').map(c => `<option ${c === same ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
+    $('#mdAuto').disabled = false; $('#mdHand').hidden = false; check();
+  };
+  T.onchange = pick; F.onchange = check; K.onchange = check;
+  $('#mdFile').onchange = async e => {
+    const file = e.target.files[0]; if (!file) return;
+    try { say(`Reading ${esc(file.name)}…`); const sheets = await readAnyFile(file), base = file.name.replace(/\.[^.]+$/, '');
+      if (sheets.length > 1) rememberBook(base, sheets);
+      const sh = sheets[0], t = sh.get(), n = loadDataset(sheets.length > 1 ? `${base} – ${sh.name}` : base, t.names, t.records);
+      T.insertAdjacentHTML('beforeend', `<option value="ds:${esc(n)}">${esc(shortDs(n))} (${t.records.length.toLocaleString()} rows)</option>`); T.value = 'ds:' + n; await pick();
+      if (sheets.length > 1) say(`Loaded the first sheet, ${esc(sh.name)}. The file's other sheets are in the Table list.`);
+    } catch (err){ say('Could not read that file: ' + esc(err.message || err), true); }
+  };
+  $('#mdAuto').onclick = () => {
+    const found = findLinks(name, [table]);
+    if (!found.length){ say(`No matching key found automatically between ${esc(shortDs(name))} and ${esc(shortDs(table))}. Choose the matching columns by hand.`, true); return; }
+    const M = autoModel(name, {with: [table]}); save(); renderAll(); openModel();
+    toast(`Linked ${shortDs(table)} on ${found[0].fkey}: ${found[0].cols.join(', ')} can now be used in every visual.`);
+  };
+  $('#mdLink').onclick = () => {
+    const r = linkTables(name, table, F.value, K.value); if (r.err){ say(esc(r.err), true); return; }
+    const M = modelOf(name) || autoModel(name); (M.links ||= []).push(r.link);
+    autoModel(name, {with: [table]}); save(); renderAll(); openModel();
+    toast(`Linked ${shortDs(table)}.${K.value} to ${F.value}: ${r.link.cols.join(', ')} added.`);
+  };
 }
 /* ---------- Ask Sahil and the model ---------- */
 function modelText(M, ar){
@@ -5303,7 +5443,33 @@ function modelText(M, ar){
 }
 const MODEL_CREATE = /\b(create|build|make|generate|set ?up|rebuild|refresh|redo|update)\b[^.?!]*\b(semantic|data)?\s*model\b|\bmodel (my|the|this) data\b/i, MODEL_CREATE_AR = /(أنشئ|انشئ|ابن|ابني|اعمل|حدّث|حدث|جهز|أعد بناء|اعد بناء)[^.؟!]*نموذج/;
 const MODEL_SHOW = /\b(explain|describe|show|what('?s| is)|view|open|summari[sz]e)\b[^.?!]*\b(semantic |data )?model\b/i, MODEL_SHOW_AR = /(اشرح|اعرض|ما هو|وضح|لخص)[^.؟!]*نموذج/;
+function namedTables(q){
+  const qn = ' ' + norm(q) + ' ', out = [];
+  const cands = [...Object.keys(S.datasets).map(n => ({n, label: shortDs(n)})), ...(BOOK ? BOOK.sheets.filter(sh => !S.datasets[`${BOOK.base} – ${sh.name}`]).map(sh => ({sheet: sh.name, label: sh.name})) : [])];
+  for (const c of cands){ const l = norm(c.label); if (l.length >= 3 && (qn.includes(' ' + l + ' ') || qn.includes(' ' + l.replace(/s$/, '') + ' '))) out.push(c); }
+  return out;
+}
 function sahilModel(q, ar){
+  const named = namedTables(q);
+  if ((MODEL_CREATE.test(q) || MODEL_CREATE_AR.test(q) || /\b(link|join|connect|combine)\b/i.test(q) || /(اربط|ادمج)/.test(q)) && named.length){
+    if (named.some(c => c.sheet)) return {text: ar ? 'جارٍ تحميل الأوراق…' : 'Loading the sheets…', defer: async () => { for (const c of named) if (c.sheet) c.n = await loadSheetNamed(c.sheet); return sahilModel(q, ar); }};
+    const names = [...new Set(named.map(c => c.n))];
+    if (names.length === 1 && names[0] !== S.active){   // "link Employees to this table"
+      const found = findLinks(S.active, names);
+      if (!found.length) return {text: ar ? `لم أجد عمودًا مشتركًا بين ${shortDs(S.active)} و ${shortDs(names[0])}. اربطهما يدويًا من عرض النموذج.` : `I couldn't find matching values between ${shortDs(S.active)} and ${shortDs(names[0])}. Open the Model view to choose the matching columns by hand.`, action: {label: ar ? 'عرض النموذج' : 'View the model', act: 'model'}};
+      const M = autoModel(S.active, {with: names}); M.by = 'Ask Sahil'; save(); renderAll();
+      return {text: (ar ? `ربطت **${shortDs(names[0])}** على ${found[0].fkey}.\n\n` : `I linked **${shortDs(names[0])}** on ${found[0].fkey}: ${found[0].cols.join(', ')} can now be used anywhere.\n\n`) + modelText(M, ar), action: {label: ar ? 'عرض النموذج' : 'View the model', act: 'model'}, did: [ar ? 'تم الربط' : 'Linked']};
+    }
+    if (names.length >= 2){
+      const {main, M} = modelFromTables(names, 'Ask Sahil');
+      if (S.active !== main){ const i = S.pages.findIndex(pg => pg.ds === main); if (i >= 0) S.pageIdx = i; else { S.active = main; buildModel(); autoBuild(shortDs(main)); } }
+      renderAll();
+      const un = (M.unlinked || []).map(shortDs);
+      return {text: (ar ? `أنشأت نموذجًا من ${names.length} جداول، والجدول الرئيسي هو **${shortDs(main)}**.` : `I built one model from ${names.length} tables. **${shortDs(main)}** is the main table${M.links.length ? `, linked to ${M.links.map(L => `**${shortDs(L.ds)}** on ${L.fkey}`).join(' and ')}` : ''}.`)
+        + (un.length ? (ar ? ` لم أستطع ربط ${un.join('، ')} تلقائيًا.` : ` I couldn't link ${un.join(', ')} automatically: choose the matching columns in the Model view.`) : '') + '\n\n' + modelText(M, ar),
+        action: {label: ar ? 'عرض النموذج' : 'View the model', act: 'model'}, did: [ar ? 'تم بناء النموذج' : 'Model built']};
+    }
+  }
   if (MODEL_CREATE.test(q) || MODEL_CREATE_AR.test(q)){
     const had = !!modelOf(S.active), M = autoModel(S.active); M.by = 'Ask Sahil'; save(); renderAll();
     const kept = M.cols.filter(c => c.user || c.mysyn?.length).length;
@@ -5656,7 +5822,7 @@ function sahil(q){
     m = cd && !I.by ? {f: cd, agg: 'dcount'} : {f: RECORDS, agg: 'count'};
   } else if (mName){
     const fd = FMAP.get(mName);
-    m = {f: mName, agg: isCalcMeasure(mName) ? 'sum' : I.avg ? 'avg' : fd?.type === 'number' ? 'sum' : 'dcount'};
+    m = {f: mName, agg: isCalcMeasure(mName) ? 'sum' : I.avg ? 'avg' : I.total && fd?.type === 'number' ? 'sum' : modelAgg(mName) && fd?.type === 'number' ? modelAgg(mName) : fd?.type === 'number' ? 'sum' : 'dcount'};
   } else m = followUp && ctx.m ? ctx.m : MEAS_DEFAULT();
   if (!FMAP.has(m.f) && m.f !== RECORDS) m = MEAS_DEFAULT();
   const ML = m.f === RECORDS ? L('rows', 'عدد الصفوف') : m.agg === 'avg' ? L(`average ${m.f}`, `متوسط ${m.f}`) : m.agg === 'dcount' ? L(`number of ${m.f}`, `عدد ${m.f}`) : m.f;
@@ -5945,6 +6111,7 @@ async function chatSend(q){
   await sleep(220);
   try {
     Object.assign(a, sahil(q));
+    if (a.defer){ const more = await a.defer(); delete a.defer; Object.assign(a, more); }
     if (a.chartNow && a.chart && canEdit()){ addChartFromChat(a); (a.did ||= []).push(AR_RE.test(q) ? 'تمت إضافة الرسم إلى الصفحة' : 'Added the chart to the page'); }
   } catch (e){ console.error(e); a.text = T().error; }
   a.pending = false; CH.busy = false;
