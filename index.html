@@ -706,7 +706,7 @@ const store = {
 
 /* Version and build. The secured build (tools/build-secure.mjs) marks itself with <meta name="miyar-build" content="secure">,
    serves every library and font from its own folder, and lists their SHA-384 hashes in #miyar-integrity. */
-const MIYAR_VERSION = '1.6.1';
+const MIYAR_VERSION = '1.6.2';
 const SECURE = document.querySelector('meta[name="miyar-build"]')?.content === 'secure';
 const INTEGRITY = (() => { try { return JSON.parse(document.getElementById('miyar-integrity')?.textContent || '{}'); } catch { return {}; } })();
 const BUILD_LABEL = `Miyar ${MIYAR_VERSION}${SECURE ? ' · secured build' : ''}`;
@@ -827,7 +827,7 @@ const SAMPLE_CALCS = [
 ];
 const SAMPLE_FMT = {'Discount':'percent', 'Units':'number'};
 
-/* Employee attendance: one row per employee per working day (Sunday to Thursday), January to October 2026.
+/* Employee attendance: one row per employee per working day (Monday to Friday, the UAE working week), January to October 2026.
    Fictional people. Public holidays are left out; each person takes a block or two of annual leave. */
 const ATT_NAME = 'Sample: Employee Attendance';
 function makeAttendance(){
@@ -841,11 +841,13 @@ function makeAttendance(){
     ['Dana Al-Rashid','Finance','Abu Dhabi'], ['Mona Farouk','Human Resources','Dubai'],
   ].map(([name, dept, loc], i) => ({id: 'EMP-' + (1001 + i), name, dept, loc,
     absent: 0.008 + rng() * 0.035, late: 0.03 + Math.pow(rng(), 2) * 0.22, remote: ['IT', 'Finance'].includes(dept) ? 0.08 + rng() * 0.12 : rng() * 0.03, sick: 0.006 + rng() * 0.015}));
-  const holidays = new Set(['2026-02-22', '2026-03-19', '2026-03-22', '2026-03-23', '2026-03-24', '2026-05-26', '2026-05-27', '2026-05-28', '2026-05-31', '2026-09-23']);
+  // UAE public holidays 2026 (Islamic holidays follow the moon, so these dates are the expected ones): New Year's Day,
+  // Eid al-Fitr, Arafat Day and Eid al-Adha, Hijri New Year, the Prophet's Birthday
+  const holidays = new Set(['2026-01-01', '2026-03-19', '2026-03-20', '2026-05-26', '2026-05-27', '2026-05-28', '2026-05-29', '2026-06-16', '2026-08-25']);
   const days = [];
   for (let t = Date.UTC(2026, 0, 1); t <= Date.UTC(2026, 9, 31); t += 864e5){
     const d = new Date(t), iso = d.toISOString().slice(0, 10);
-    if (d.getUTCDay() <= 4 && !holidays.has(iso)) days.push(iso);   // Sunday (0) to Thursday (4)
+    if (d.getUTCDay() >= 1 && d.getUTCDay() <= 5 && !holidays.has(iso)) days.push(iso);   // Monday (1) to Friday (5)
   }
   const hhmm = m => { m = Math.round(m); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
   const rows = [];
@@ -4208,7 +4210,7 @@ function changesTextFor(base, ar){
   return L.join('\n');
 }
 /* the attendance sample comes with a snapshot from 1 October, so the comparison has something to show straight away */
-const ATT_VER = 2;   // 2: offices in Dubai, Abu Dhabi and Sharjah
+const ATT_VER = 3;   // 2: offices in Dubai, Abu Dhabi and Sharjah; 3: UAE working week and holidays
 function seedAttendanceSnapshot(){
   if (!S.reportId || S.active !== ATT_NAME) return;
   const list = snapStore.list(S.reportId);
