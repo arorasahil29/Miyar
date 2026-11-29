@@ -1,6 +1,6 @@
 # Miyar security summary
 
-For IT security and compliance review. Version **1.6.2** (git tag `v1.6.2`; 1.0.0 is commit 317134e).
+For IT security and compliance review. Version **1.7.0** (git tag `v1.7.0`; 1.0.0 is commit 317134e).
 
 ## What to deploy
 
@@ -37,6 +37,10 @@ form-action 'self'; object-src 'none'
 - The policy is set in the page itself. Miyar server also sends it as an HTTP header, adding `frame-ancestors 'self'` (blocks embedding in other sites) and `Referrer-Policy: no-referrer`. If you host `secure/` on another web server, add the same header there, because `frame-ancestors` only works as a header.
 
 Tested by loading the secured build with every request to another site blocked. Excel and PDF import, charts, calculated fields, PDF and Excel export and Ask Sahil all worked. There were no outside requests and no policy violations, and a deliberate request to another site was refused.
+
+## Presentation narration
+
+**Present** reads the briefing aloud using the browser's speech voices. The secured build only uses voices installed on the device, so no narration text leaves it. In the standard build, Miyar prefers on-device voices. If a device has none for the chosen language, the browser may use an online voice, such as Chrome's Google voices, which sends the narration text (figures and names from the report) to that provider. Turn the voice off in the presentation, or use the secured build, if that is not acceptable. Captions are always shown.
 
 ## Live data sources (optional)
 
@@ -79,12 +83,12 @@ cd secure && sha256sum -c SHA256SUMS
 Every line should end in `OK`. `build.json` records the version, the source commit, the security policy, each library's integrity hash, and the size and SHA-256 of every file. To reproduce the build from source:
 
 ```bash
-git checkout v1.6.2 && cd tools && npm ci && npm run build:secure
+git checkout v1.7.0 && cd tools && npm ci && npm run build:secure
 ```
 
 ## Versions
 
-- Releases are git tags (`v1.0.0`, `v1.1.0`, `v1.2.0`, `v1.3.0`, `v1.3.1`, `v1.3.2`, `v1.4.0`, `v1.4.1`, `v1.5.0`, `v1.5.1`, `v1.6.0`, `v1.6.1`, `v1.6.2`, …).
-- The version shows in the **Report** dialog and on the logo tooltip ("Miyar 1.6.2 · secured build").
+- Releases are git tags (`v1.0.0`, `v1.1.0`, `v1.2.0`, `v1.3.0`, `v1.3.1`, `v1.3.2`, `v1.4.0`, `v1.4.1`, `v1.5.0`, `v1.5.1`, `v1.6.0`, `v1.6.1`, `v1.6.2`, `v1.7.0`, …).
+- The version shows in the **Report** dialog and on the logo tooltip ("Miyar 1.7.0 · secured build").
 - Approve a specific tag and its `SHA256SUMS`. A new version needs a new review.
 - Report security issues privately to the repository owner, not as public issues.
