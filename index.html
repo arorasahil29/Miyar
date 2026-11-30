@@ -291,6 +291,19 @@ body.exporting .fc-what{grid-template-columns:260px minmax(0,1fr)!important}
 #mdBody .fc-tbl input{padding:3px 6px;border:1px solid var(--line2);border-radius:6px;background:var(--panel);color:var(--ink);font-size:12px;width:170px}
 #mdBody .md-why{white-space:normal;color:var(--ink2);font-size:11.5px;min-width:220px}
 #mdBody code{font-family:var(--f-data);font-size:11.5px;background:var(--raise);padding:1px 5px;border-radius:4px}
+.dr-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;cursor:pointer;margin-left:auto;white-space:nowrap}
+.dr-btn.on{border-color:var(--accent);background:var(--accent-soft)}.dr-btn em{font-style:normal;color:var(--accent);font-weight:600}
+.selbar .dr-btn + .rowcount{margin-left:10px}
+.dr-menu{width:min(440px,calc(100vw - 16px));padding:10px}
+.dr-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:4px 0}
+.dr-cmp{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0}
+.dr-menu .dr-p{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:1px solid var(--line);border-radius:7px;padding:6px 9px;background:var(--panel);cursor:pointer;font:inherit;font-size:12.5px;color:var(--ink);text-align:left}
+.dr-menu .dr-p small{color:var(--ink3);font-size:10.5px}.dr-menu .dr-p.on{border-color:var(--accent);background:var(--accent-soft);font-weight:600}
+.dr-menu .dr-cmp .dr-p{flex:1 1 auto;white-space:nowrap;align-items:center}
+.dr-custom{display:flex;gap:10px;margin:6px 0;font-size:12px}.dr-custom input{padding:3px 6px;border:1px solid var(--line2);border-radius:6px;background:var(--panel);color:var(--ink);font:inherit}
+.dr-note{margin:6px 0 0;font-size:11.5px;color:var(--ink3)}.dr-menu .h .hint{font-weight:400;text-transform:none;letter-spacing:0}
+.wchip{flex-wrap:wrap}.wchip .tsel{flex-basis:100%;max-width:none;margin-top:2px}.wchip .tsel.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.mcard .mc-d{font-size:11px;display:flex;gap:4px;flex-wrap:wrap}.mcard .mc-d .up{color:var(--good);font-weight:600}.mcard .mc-d .down{color:var(--bad);font-weight:600}
 .chg-foot{margin:18px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:11.5px;color:var(--ink3);line-height:1.5}
 @media (max-width:820px){ .chg-save input{width:120px} }
 /* detailed report */
@@ -787,7 +800,7 @@ const store = {
 
 /* Version and build. The secured build (tools/build-secure.mjs) marks itself with <meta name="miyar-build" content="secure">,
    serves every library and font from its own folder, and lists their SHA-384 hashes in #miyar-integrity. */
-const MIYAR_VERSION = '1.9.1';
+const MIYAR_VERSION = '1.10.0';
 const SECURE = document.querySelector('meta[name="miyar-build"]')?.content === 'secure';
 const INTEGRITY = (() => { try { return JSON.parse(document.getElementById('miyar-integrity')?.textContent || '{}'); } catch { return {}; } })();
 const BUILD_LABEL = `Miyar ${MIYAR_VERSION}${SECURE ? ' · secured build' : ''}`;
@@ -1186,18 +1199,19 @@ function aggField(agg, f, rows){
     default: return vals.reduce((a, b) => a + b, 0);
   }
 }
-const measureVal = (m, rows) => { try { const v = aggField(m.agg, m.f, rows); return (typeof v === 'number' && isFinite(v)) ? v : null; } catch { return null; } };
+const measureVal = (m, rows) => { if (m.time) return timeVal(m, rows); try { const v = aggField(m.agg, m.f, rows); return (typeof v === 'number' && isFinite(v)) ? v : null; } catch { return null; } };
 const isCalcMeasure = f => FMAP.get(f)?.calcKind === 'measure' || f === RECORDS;
 function measureLabel(m){
   if (m.label) return m.label;
-  if (isCalcMeasure(m.f)) return m.f;
-  return `${AGGS[m.agg] || 'Sum'} of ${m.f}`;
+  const base = isCalcMeasure(m.f) ? m.f : `${AGGS[m.agg] || 'Sum'} of ${m.f}`;
+  return m.time ? `${base} · ${TIME_SHORT[m.time] || m.time}` : base;
 }
 function defaultAgg(f){ const ma = modelAgg(f); if (ma && (FMAP.get(f)?.type === 'number' || ['dcount', 'count'].includes(ma))) return ma; const fd = FMAP.get(f); return fd && fd.type === 'number' ? 'sum' : 'dcount'; }
 
 /* formatting */
 function fmtKind(m){
   if (!m) return 'number';
+  if (m.time && m.time.startsWith('pct')) return 'percent';
   if (m._pct) return 'percent';
   if (m.agg === 'count' || m.agg === 'dcount' || m.f === RECORDS) return 'number';
   const calc = calcs().find(c => c.name === m.f);
@@ -1259,8 +1273,9 @@ function rowsFor(v){
   const drill = [...(v._drill || []), ...(S.dt && S.pages[S.pageIdx]?.id === S.dt.pageId ? S.dt.filters.filter(f => FMAP.has(f[0])) : [])];
   const vf = (v.vfilters || []).filter(([f]) => FMAP.has(f)).map(([f, vals]) => [f, new Set(vals.map(String))]);
   const pl = PLAY.on && FMAP.has(PLAY.field) ? PLAY.keys[PLAY.i] : null, pf = PLAY.field, only = PLAY.mode === 'only';
-  if (!active.length && !drill.length && !vf.length && !pl) return ROWS;
-  return ROWS.filter(r => (!pl || (only ? r[pf] === pl : r[pf] != null && r[pf] <= pl)) && active.every(([f, s]) => s.has(keyOf(r[f]))) && drill.every(([f, val]) => keyOf(r[f]) === val) && vf.every(([f, s]) => s.has(keyOf(r[f]))));
+  const dw = DR.on() ? drWindow() : null, DD = dw && fcDate();
+  if (!active.length && !drill.length && !vf.length && !pl && !dw) return ROWS;
+  return ROWS.filter(r => (!dw || (r[DD] && String(r[DD]).slice(0, 10) >= dw.from && String(r[DD]).slice(0, 10) <= dw.to)) && (!pl || (only ? r[pf] === pl : r[pf] != null && r[pf] <= pl)) && active.every(([f, s]) => s.has(keyOf(r[f]))) && drill.every(([f, val]) => keyOf(r[f]) === val) && vf.every(([f, s]) => s.has(keyOf(r[f]))));
 }
 /* ---- drill-down: the Axis well holds a hierarchy; v.level is the shown level, v.path the values drilled through ---- */
 function canDrill(v){ return !!TYPES[v.type]?.drill && (v.dims || []).length > 1; }
@@ -1789,7 +1804,7 @@ function gauge(v){
 
 function renderMulticard(v, body){
   const rows = rowsFor(v);
-  body.innerHTML = `<div class="mcard">${v.measures.map(m => { const x = measureVal(m, rows); return `<div><div class="v" title="${esc(fmtVal(x, m))} · click to see the rows behind it">${esc(fmtVal(x, m, Math.abs(x ?? 0) >= 1e5))}</div><div class="l" title="${esc(measureLabel(m))}">${esc(measureLabel(m))}</div></div>`; }).join('')}</div>`;
+  body.innerHTML = `<div class="mcard">${v.measures.map(m => { const x = measureVal(m, rows); return `<div><div class="v" title="${esc(fmtVal(x, m))} · click to see the rows behind it">${esc(fmtVal(x, m, Math.abs(x ?? 0) >= 1e5))}</div><div class="l" title="${esc(measureLabel(m))}">${esc(measureLabel(m))}</div>${DR.cmp() ? `<div class="mc-d">${cmpDelta(m, rows)}</div>` : ''}</div>`; }).join('')}</div>`;
 }
 
 /* ============================== HTML visuals ============================== */
@@ -1799,11 +1814,12 @@ function renderKpi(v, body){
   const val = measureVal(m, rows);
   let html = `<div class="kpi"><div class="v" title="${esc(fmtVal(val, m))} · click to see the rows behind it">${esc(fmtVal(val, m, Math.abs(val) >= 1e5))}</div><div class="d"><span>${esc(measureLabel(m))}</span>`;
   let trend = null;
+  if (DR.cmp()) html += cmpDelta(m, rows, v.lowerBetter);
   if (v.dims[0] && FMAP.has(v.dims[0])){
     const g = groupRows(rows, r => keyOf(r[v.dims[0]]));
     const keys = [...g.keys()].filter(k => k !== '(Blank)').sort(labelCmp);
     trend = keys.map(k => [k, measureVal(m, g.get(k))]);
-    if (trend.length >= 2){
+    if (trend.length >= 2 && !DR.cmp()){
       const last = trend[trend.length - 1][1], prev = trend[trend.length - 2][1];
       const pct = fmtKind(m) === 'percent';
       if (prev || (pct && prev != null && last != null)){
@@ -1926,7 +1942,8 @@ function missingFields(v){
   const used = [...(v.dims || []), v.legend, ...(v.measures || []).map(m => m.f), ...(v.vfilters || []).map(x => x[0])].filter(Boolean);
   return used.filter(f => !FMAP.has(f));
 }
-function renderVisual(v, card){
+function renderVisual(v, card){ TIME.v = effective(v); try { return renderVisual0(v, card); } finally { TIME.v = null; } }
+function renderVisual0(v, card){
   const body = $('.card-b', card);
   const old = charts.get(v.id);
   const drop = () => { if (charts.has(v.id)){ charts.get(v.id).dispose(); charts.delete(v.id); } };
@@ -1945,13 +1962,13 @@ function renderVisual(v, card){
   if (need.length){ drop(); body.innerHTML = `<div class="empty-v">Add a field to ${need.map(n => `<b>${esc(n)}</b>`).join(' and ')}.<br>Drag one from Fields, or select this visual and click a field.</div>`; return; }
   if (v.type === 'kpi') return renderKpi(ev, body);
   if (v.type === 'multicard') return renderMulticard(ev, body);
-  if (v.type === 'table') return renderTable(ev, body);
+  if (v.type === 'table') return renderTable(withCompare(ev), body);
   if (v.type === 'matrix') return renderMatrix(ev, body, v);
   if (v.type === 'slicer') return renderSlicer(ev, body);
   const BUILD = {column:cartesian, stacked:cartesian, stacked100:cartesian, bar:cartesian, stackedbar:cartesian, line:cartesian, area:cartesian,
     waterfall, pie:categorical, donut:categorical, treemap:categorical, funnel:categorical, sunburst, scatter, heatmap, histogram, boxplot, radar, sankey, map, globe, map3d, calendar, gauge};
   let res;
-  try { res = BUILD[v.type](ev); }
+  try { res = BUILD[v.type](withCompare(ev)); }
   catch (e){ console.error(e); res = {msg: 'This visual could not be drawn: ' + e.message}; }
   if (!res){ drop(); body.innerHTML = `<div class="empty-v">No data for the current selections.</div>`; return; }
   if (res.msg){ drop(); body.innerHTML = `<div class="empty-v">${esc(res.msg)}</div>`; return; }
@@ -2312,11 +2329,12 @@ function renderTabs(){
 }
 function renderSelbar(){
   const entries = Object.entries(S.sel).filter(([, s]) => s.size);
-  $('#selbar').classList.toggle('empty', !entries.length && !dtBanner());
+  $('#selbar').classList.toggle('empty', !entries.length && !dtBanner() && !drControl());
   const n = globalRows().length;
   $('#selbar').innerHTML = dtBanner() + `<span class="lbl">Selections</span>` + (entries.length ? entries.map(([f, s]) => `<span class="chip"><span><b>${esc(f)}</b>: ${esc([...s].slice(0, 3).join(', '))}${s.size > 3 ? ` +${s.size - 3}` : ''}</span><button type="button" data-clear="${esc(f)}" aria-label="Clear ${esc(f)}">×</button></span>`).join('') + `<button class="btn ghost sm" id="clearAll" type="button">Clear all</button>` : `<span class="none">None. Click any bar, slice or row to filter the whole report; hold Ctrl or ⌘ to pick several.</span>`) +
-    `<span class="rowcount">${n.toLocaleString()} of ${ROWS.length.toLocaleString()} rows</span>`;
+    drControl() + `<span class="rowcount">${n.toLocaleString()} of ${ROWS.length.toLocaleString()} rows</span>`;
 }
+$('#selbar').addEventListener('click', e => { if (e.target.closest('#drBtn')){ e.stopPropagation(); if ($('.dr-menu')) closeMenu(); else openDrMenu(); } });
 function renderFields(){
   $('#dsPick').hidden = !Object.keys(S.datasets).length; $('#fieldSearch').hidden = !ds();
   if (!ds()){ $('#fieldList').innerHTML = '<p class="hint" style="margin:4px 2px">Upload data to see its fields here.</p>'; const rb0 = $('#dsRefresh'); if (rb0) rb0.hidden = true; return; }
@@ -2371,7 +2389,7 @@ function renderBuild(){
   const mchip = (m, i) => {
     const fd = FMAP.get(m.f);
     const aggs = TYPES[v.type].raw || isCalcMeasure(m.f) ? null : fd && fd.type === 'number' ? Object.entries(AGGS) : [['count','Count'],['dcount','Distinct count']];
-    return `<div class="wchip"><span class="nm" title="${esc(m.f)}">${esc(m.f)}</span>${aggs ? `<select data-agg="${i}" aria-label="Aggregation for ${esc(m.f)}">${aggs.map(([k, l]) => `<option value="${k}" ${m.agg === k ? 'selected' : ''}>${l}</option>`).join('')}</select>` : ''}<button type="button" data-rm="measures" data-i="${i}" aria-label="Remove ${esc(m.f)}">×</button></div>`;
+    return `<div class="wchip"><span class="nm" title="${esc(m.f)}">${esc(m.f)}</span>${aggs ? `<select data-agg="${i}" aria-label="Aggregation for ${esc(m.f)}">${aggs.map(([k, l]) => `<option value="${k}" ${m.agg === k ? 'selected' : ''}>${l}</option>`).join('')}</select>` : ''}<button type="button" data-rm="measures" data-i="${i}" aria-label="Remove ${esc(m.f)}">×</button>${fcDate() && !TYPES[v.type].raw ? `<select class="tsel ${m.time ? 'on' : ''}" data-time="${i}" aria-label="Time variation for ${esc(m.f)}" title="Time: compare with another period, or show to-date, rolling or running figures">${TIME_OPTS.map(([k, l]) => `<option value="${k}" ${(m.time || '') === k ? 'selected' : ''}>${k ? '⏱ ' + l : 'Time: none'}</option>`).join('')}</select>` : ''}</div>`;
   };
   const well = (key) => {
     if (!t.wells[key]) return '';
@@ -2573,6 +2591,9 @@ function tickerItems(){
       push(8, 'Next month', `${esc(h.label)} forecast ${N(fv(f.y, h.m))}${c && Math.abs(c.d) > 1e-4 ? ` ${arrow(c.d, h.low)} ${esc(c.txt)}` : ''} <span class="n">likely ${esc(fv(f.lo, h.m))}–${esc(fv(f.hi, h.m))}</span>`); }
   }
   try { const ci = changesTickerItem(); if (ci) out.push(ci); } catch (e){ console.error(e); }
+  if (DR.cmp()){ const c = DR.cmp(), bits = heads.slice(0, 3).map(h => { const a = measureVal(h.m, rows), b = timeVal({...h.m, time: c}, rows); if (a == null || b == null) return null;
+      const d = isPct(h.m) ? a - b : b ? (a - b) / Math.abs(b) : null; if (d == null) return null; if (Math.abs(d) < 5e-4) return `${esc(h.label)} <span class="n">no change</span>`; return `${esc(h.label)} ${arrow(d, h.low)} ${isPct(h.m) ? (Math.abs(d) * 100).toFixed(1) + ' pts' : (Math.abs(d) * 100).toFixed(0) + '%'}`; }).filter(Boolean);
+    if (bits.length) push(-2, `vs ${cmpLabel(c)}`, bits.join(' · ')); }
   return out.sort((a, b) => a.rank - b.rank).slice(0, 10);
 }
 let tickRaf = 0;
@@ -2793,6 +2814,7 @@ B.addEventListener('click', e => {
 B.addEventListener('change', e => {
   const v = findVisual(S.selected); if (!v) return;
   const el = e.target;
+  if (el.dataset.time != null){ const mm = v.measures[+el.dataset.time]; if (el.value) mm.time = el.value; else delete mm.time; TIME.cache.clear(); return changed(); }
   if (el.dataset.agg != null){ v.measures[+el.dataset.agg].agg = el.value; return changed(); }
   const map = {'o-sort':['sort', x => x.value], 'o-top':['top', x => clamp(+x.value || 0, 0, 500)], 'o-labels':['labels', x => x.checked], 'o-bars':['bars', x => x.checked],
     'o-heat':['heat', x => x.checked], 'o-low':['lowerBetter', x => x.checked], 'o-bins':['bins', x => clamp(+x.value || 20, 2, 100)], 'o-gmax':['gmax', x => Math.max(0, +x.value || 0)], 'o-drill':['drillMode', x => x.checked], 'o-click':['clickAction', x => x.value || null], 'o-w':['w', x => clamp(+x.value || 4, 2, 12)], 'o-h':['h', x => clamp(+x.value || 4, 2, 12)]};
@@ -4432,7 +4454,7 @@ function renderDetail(cv){
   cv.innerHTML = `<div class="det">
     <div class="det-head">
       <button class="btn sm" type="button" id="detBack" title="Back to the page (Esc)">← Back to ${esc(from.name)}</button>
-      <div class="det-title"><span class="det-k">Detailed report${PLAY.on ? ` · up to ${esc(monthLabel(playCur()))}` : ''}</span><h2>${esc(detLabel())} <b id="detVal">${esc(fmtVal(X.value, m))}</b></h2>
+      <div class="det-title"><span class="det-k">Detailed report${PLAY.on ? ` · up to ${esc(monthLabel(playCur()))}` : DR.on() ? ` · ${esc(drLabel())}` : ''}</span><h2>${esc(detLabel())} <b id="detVal">${esc(fmtVal(X.value, m))}</b></h2>
         <p>${chips.length ? chips.map(c => `<span class="chip">${esc(shortName(c.f[0]))}: <b>${esc(c.f[1])}</b><button type="button" data-rmf="${c.k}" aria-label="Remove ${esc(c.f[1])}" title="Remove this condition">×</button></span>`).join(' ') : '<span class="hint">All rows in view</span>'}
         ${sel.length ? `<span class="hint">· report filters: ${esc(sel.map(([f, x]) => `${shortName(f)} = ${[...x].slice(0, 3).join(', ')}${x.size > 3 ? '…' : ''}`).join('; '))}</span>` : ''}</p></div>
       <div class="det-spark" id="detSpark"></div>
@@ -5494,6 +5516,221 @@ function sahilModel(q, ar){
   return null;
 }
 
+/* ============================== time intelligence ==============================
+   Time variations of any figure (previous period, same period last year, their difference and % change, year /
+   quarter / month to date, rolling 3 and 12 months, running total) and a report-wide date range with "compare to".
+   A variation looks at a different window of dates from the one shown, keeping everything else the same: the
+   report's filters, the visual's drill path and the bar, slice or row it is computed for. The window follows the
+   context: a month in a chart by month, the chosen date range for a card, a quarter or a year. */
+const TIME_OPTS = [['', 'No time variation'], ['prev', 'Previous period'], ['diffprev', 'Change vs previous period'], ['pctprev', '% change vs previous period'],
+  ['yoy', 'Same period last year'], ['diffyoy', 'Change vs last year'], ['pctyoy', '% change vs last year'], ['ytd', 'Year to date'], ['qtd', 'Quarter to date'], ['mtd', 'Month to date'],
+  ['r3', 'Rolling 3 months'], ['r12', 'Rolling 12 months'], ['cum', 'Running total']];
+const TIME_SHORT = {prev: 'previous period', diffprev: 'change vs previous', pctprev: '% vs previous', yoy: 'last year', diffyoy: 'change vs last year', pctyoy: '% vs last year',
+  ytd: 'YTD', qtd: 'QTD', mtd: 'MTD', r3: 'rolling 3 months', r12: 'rolling 12 months', cum: 'running total'};
+const TIME = {v: null, cache: new Map()};
+const isoAdd = (iso, d) => new Date(Date.parse(iso + 'T00:00:00Z') + d * 864e5).toISOString().slice(0, 10);
+const isoMonths = (iso, k) => { const [y, m, d] = iso.split('-').map(Number), t = new Date(Date.UTC(y, m - 1 + k, 1)), last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate(); return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), Math.min(d, last))).toISOString().slice(0, 10); };
+const mStart = iso => iso.slice(0, 8) + '01', mEnd = iso => isoAdd(isoMonths(mStart(iso), 1), -1);
+const qStart = iso => `${iso.slice(0, 4)}-${String(Math.floor((+iso.slice(5, 7) - 1) / 3) * 3 + 1).padStart(2, '0')}-01`, yStart = iso => iso.slice(0, 4) + '-01-01';
+const nDays = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5) + 1;
+const isDateField = f => { const fd = FMAP.get(f); return !!fd && (fd.src === 'part' || fd.type === 'date'); };
+const dayLabel = iso => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
+
+/* ---------- the report's date range ---------- */
+const DR_PRESETS = [['all', 'All dates'], ['7d', 'Last 7 days'], ['30d', 'Last 30 days'], ['mtd', 'This month'], ['lastm', 'Last month'], ['3m', 'Last 3 months'],
+  ['qtd', 'This quarter'], ['lastq', 'Last quarter'], ['ytd', 'Year to date'], ['12m', 'Last 12 months'], ['lasty', 'Last year'], ['custom', 'Custom dates']];
+function dataSpan(){
+  const D = fcDate(); if (!D) return null;
+  const key = S.active + '|' + ROWS.length;
+  if (TIME.span?.key === key) return TIME.span.v;
+  let lo = null, hi = null; for (const r of ROWS){ const v = r[D]; if (!v) continue; const d = String(v).slice(0, 10); if (!lo || d < lo) lo = d; if (!hi || d > hi) hi = d; }
+  TIME.span = {key, v: lo ? {lo, hi} : null}; return TIME.span.v;
+}
+function drWindow(dr = S.dr){
+  const sp = dataSpan(); if (!dr || !sp) return null;
+  const A = sp.hi, r = dr.range;
+  if (r === 'custom') return dr.from && dr.to ? {from: dr.from <= dr.to ? dr.from : dr.to, to: dr.from <= dr.to ? dr.to : dr.from} : null;
+  return {'7d': {from: isoAdd(A, -6), to: A}, '30d': {from: isoAdd(A, -29), to: A}, mtd: {from: mStart(A), to: A},
+    lastm: {from: isoMonths(mStart(A), -1), to: isoAdd(mStart(A), -1)}, '3m': {from: isoMonths(mStart(A), -2), to: A}, qtd: {from: qStart(A), to: A},
+    lastq: {from: isoMonths(qStart(A), -3), to: isoAdd(qStart(A), -1)}, ytd: {from: yStart(A), to: A}, '12m': {from: isoMonths(mStart(A), -11), to: A},
+    lasty: {from: `${+A.slice(0, 4) - 1}-01-01`, to: `${+A.slice(0, 4) - 1}-12-31`}}[r] || null;
+}
+const DR = {on: () => !!(S.dr && S.dr.range && S.dr.range !== 'all' && fcDate() && drWindow()), cmp: () => (S.dr?.cmp && S.dr.cmp !== 'none' && fcDate()) ? S.dr.cmp : null};
+const drLabel = () => { const w = DR.on() ? drWindow() : null; return w ? `${(DR_PRESETS.find(p => p[0] === S.dr.range) || [])[1] || 'Dates'} · ${dayLabel(w.from)} – ${dayLabel(w.to)}` : 'All dates'; };
+const cmpLabel = c => c === 'yoy' ? 'same period last year' : 'previous period';
+
+/* ---------- time variations ---------- */
+function periodOf(rows, D){
+  const single = p => { const f = `${D} (${p})`; let v; for (const r of rows){ const x = r[f]; if (x == null) continue; if (v === undefined) v = x; else if (x !== v) return null; } return v ?? null; };
+  const d = single('Day'); if (d) return {grain: 'day', from: d, to: d};
+  const m = single('Month'); if (m) return {grain: 'month', from: m + '-01', to: mEnd(m + '-01')};
+  if (DR.on()){ const w = drWindow(); return {grain: 'range', from: w.from, to: w.to}; }
+  const q = single('Quarter'); if (q){ const [y, qq] = q.split(' Q'), f = `${y}-${String((+qq - 1) * 3 + 1).padStart(2, '0')}-01`; return {grain: 'quarter', from: f, to: isoAdd(isoMonths(f, 3), -1)}; }
+  const y = single('Year'); if (y) return {grain: 'year', from: y + '-01-01', to: y + '-12-31'};
+  let lo = null, hi = null; for (const r of rows){ const v = r[D]; if (!v) continue; const x = String(v).slice(0, 10); if (!lo || x < lo) lo = x; if (!hi || x > hi) hi = x; }
+  return lo ? {grain: 'span', from: lo, to: hi} : null;
+}
+function shiftWin(p, kind){
+  if (kind === 'yoy') return p.grain === 'month' ? {from: isoMonths(p.from, -12), to: mEnd(isoMonths(p.from, -12))} : {from: isoMonths(p.from, -12), to: isoMonths(p.to, -12)};
+  if (p.grain === 'day') return {from: isoAdd(p.from, -1), to: isoAdd(p.from, -1)};
+  if (p.grain === 'month'){ const f = isoMonths(p.from, -1); return {from: f, to: mEnd(f)}; }
+  if (p.grain === 'quarter') return {from: isoMonths(p.from, -3), to: isoAdd(p.from, -1)};
+  if (p.grain === 'year') return {from: isoMonths(p.from, -12), to: isoAdd(p.from, -1)};
+  const len = nDays(p.from, p.to); return {from: isoAdd(p.from, -len), to: isoAdd(p.from, -1)};
+}
+/* everything but dates: the report's filters (except date ones), drill-through and the visual's drill path and filters */
+function timeBase(){
+  const v = TIME.v, sel = Object.entries(S.sel).filter(([f, s]) => s.size && FMAP.has(f) && !isDateField(f));
+  const drill = [...(v?._drill || []), ...(S.dt && S.pages[S.pageIdx]?.id === S.dt.pageId ? S.dt.filters : [])].filter(f => FMAP.has(f[0]) && !isDateField(f[0]));
+  const vf = (v?.vfilters || []).filter(([f]) => FMAP.has(f) && !isDateField(f));
+  const key = [S.active, ROWS.length, JSON.stringify(sel.map(([f, s]) => [f, [...s]])), JSON.stringify(drill), JSON.stringify(vf)].join('|');
+  if (TIME.cache.get('base')?.key === key) return TIME.cache.get('base').rows;
+  const vfs = vf.map(([f, vals]) => [f, new Set(vals.map(String))]);
+  const rows = ROWS.filter(r => sel.every(([f, s]) => s.has(keyOf(r[f]))) && drill.every(([f, val]) => keyOf(r[f]) === val) && vfs.every(([f, s]) => s.has(keyOf(r[f]))));
+  TIME.cache.set('base', {key, rows}); return rows;
+}
+/* the bar, slice or row a figure is for: the visual's breakdowns, or (without a visual) any field the rows share */
+function timeKeys(rows){
+  let fields = TIME.v ? [...(TIME.v.dims || []), TIME.v.legend].filter(f => f && FMAP.has(f) && !isDateField(f)) : null;
+  if (!fields){
+    const ck = S.active + '|' + ROWS.length; let multi = TIME.cache.get('multi');
+    if (multi?.key !== ck){ multi = {key: ck, f: FIELDS.filter(f => f.role === 'dim' && f.src !== 'part' && f.type !== 'date' && new Set(ROWS.slice(0, 4000).map(r => r[f.name])).size > 1).map(f => f.name)}; TIME.cache.set('multi', multi); }
+    fields = multi.f;
+  }
+  const out = [];
+  for (const f of fields){ let v, ok = true; for (const r of rows){ const x = keyOf(r[f]); if (v === undefined) v = x; else if (x !== v){ ok = false; break; } } if (ok && v !== undefined) out.push([f, v]); }
+  return out;
+}
+function timeVal(m, rows){
+  const D = fcDate(); if (!D || !rows?.length) return null;
+  const b = {...m}; delete b.time; delete b.label;
+  const p = periodOf(rows, D); if (!p) return null;
+  const keys = timeKeys(rows);
+  const win = w => { const rs = timeBase().filter(r => { const d = r[D]; if (!d) return false; const x = String(d).slice(0, 10); return x >= w.from && x <= w.to && keys.every(([f, v]) => keyOf(r[f]) === v); }); return rs.length ? measureVal(b, rs) : null; };
+  const cur = () => measureVal(b, rows), pair = kind => { const a = cur(), c = win(shiftWin(p, kind)); return [a, c]; };
+  const sp = dataSpan();
+  switch (m.time){
+    case 'prev': return win(shiftWin(p, 'prev'));
+    case 'yoy': return win(shiftWin(p, 'yoy'));
+    case 'diffprev': case 'diffyoy': { const [a, c] = pair(m.time === 'diffprev' ? 'prev' : 'yoy'); return a != null && c != null ? a - c : null; }
+    case 'pctprev': case 'pctyoy': { const [a, c] = pair(m.time === 'pctprev' ? 'prev' : 'yoy'); return a != null && c ? (a - c) / Math.abs(c) : null; }
+    case 'ytd': return win({from: yStart(p.to), to: p.to});
+    case 'qtd': return win({from: qStart(p.to), to: p.to});
+    case 'mtd': return win({from: mStart(p.to), to: p.to});
+    case 'r3': return win({from: isoMonths(mStart(p.to), -2), to: p.to});
+    case 'r12': return win({from: isoMonths(mStart(p.to), -11), to: p.to});
+    case 'cum': return win({from: sp ? sp.lo : '0000-01-01', to: p.to});
+  }
+  return measureVal(b, rows);
+}
+/* with "compare to" on, charts get the comparison as a second series and tables a % change column */
+function withCompare(ev){
+  const c = DR.cmp(); if (!c) return ev;
+  if (['column', 'bar', 'line', 'area'].includes(ev.type) && ev.measures.length === 1 && !ev.legend && !ev.measures[0].time){
+    const m = ev.measures[0]; return {...ev, measures: [m, {...m, time: c, label: `${measureLabel(m)} · ${cmpLabel(c)}`}]};
+  }
+  if (ev.type === 'table' && ev.measures.length)   // a % change column after each of the first three figures
+    return {...ev, measures: ev.measures.flatMap((m, i) => m.time || i > 2 ? [m] : [m, {...m, time: c === 'yoy' ? 'pctyoy' : 'pctprev', label: `${isCalcMeasure(m.f) ? m.f : m.f} vs ${c === 'yoy' ? 'last year' : 'previous'}`}])};
+  return ev;
+}
+function cmpDelta(m, rows, low){
+  const c = DR.cmp(); if (!c || m.time) return '';
+  const a = measureVal(m, rows), b = timeVal({...m, time: c}, rows);
+  if (b == null) return `<span class="hint">no data for the ${esc(cmpLabel(c))}</span>`;
+  if (a == null) return '';
+  const pct = fmtKind(m) === 'percent', ch = pct ? a - b : b ? (a - b) / Math.abs(b) : null;
+  if (ch == null) return '';
+  if (Math.abs(ch) < 5e-4) return `<span>no change vs ${esc(cmpLabel(c))}</span>`;
+  return `<span class="${(ch >= 0) !== !!low ? 'up' : 'down'}">${ch >= 0 ? '▲' : '▼'} ${(Math.abs(ch) * 100).toFixed(1)}${pct ? ' pts' : '%'}</span><span>vs ${esc(cmpLabel(c))} (${esc(fmtVal(b, m, Math.abs(b) >= 1e5))})</span>`;
+}
+/* ---------- the date control in the selection bar ---------- */
+function drControl(){
+  if (!fcDate() || !dataSpan()) return '';
+  const c = DR.cmp();
+  return `<button class="dr-btn ${DR.on() || c ? 'on' : ''}" id="drBtn" type="button" title="Date range and comparison"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/></svg><span>${esc(drLabel())}</span>${c ? `<em>vs ${esc(cmpLabel(c))}</em>` : ''}<span aria-hidden="true">▾</span></button>`;
+}
+function openDrMenu(){
+  closeMenu(); hideTips();
+  const btn = $('#drBtn'); if (!btn) return;
+  const r = btn.getBoundingClientRect(), dr = S.dr || {range: 'all', cmp: 'none'}, sp = dataSpan();
+  const m = document.createElement('div'); m.className = 'ctx dr-menu'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Date range');
+  m.innerHTML = `<div class="h">Date range <span class="hint">· counted back from the latest date in the data, ${esc(dayLabel(sp.hi))}</span></div>
+    <div class="dr-grid">${DR_PRESETS.map(([k, l]) => `<button type="button" class="dr-p ${dr.range === k || (!dr.range && k === 'all') ? 'on' : ''}" data-dr="${k}">${esc(l)}${k !== 'all' && k !== 'custom' && drWindow({range: k}) ? `<small>${esc(dayLabel(drWindow({range: k}).from).replace(/ \d{4}$/, ''))} – ${esc(dayLabel(drWindow({range: k}).to))}</small>` : ''}</button>`).join('')}</div>
+    <div class="dr-custom" ${dr.range === 'custom' ? '' : 'hidden'}><label>From <input type="date" id="drFrom" value="${esc(dr.from || sp.lo)}" min="${sp.lo}" max="${sp.hi}"></label><label>To <input type="date" id="drTo" value="${esc(dr.to || sp.hi)}" min="${sp.lo}" max="${sp.hi}"></label></div>
+    <hr><div class="h">Compare to</div>
+    <div class="dr-cmp">${[['none', 'Nothing'], ['prev', 'Previous period'], ['yoy', 'Same period last year']].map(([k, l]) => `<button type="button" class="dr-p ${(dr.cmp || 'none') === k ? 'on' : ''}" data-cmp="${k}">${l}</button>`).join('')}</div>
+    <p class="dr-note">Cards show the change, charts add the comparison as a second series, and tables add a % change column.</p>`;
+  document.body.append(m);
+  const mr = m.getBoundingClientRect();
+  m.style.left = clamp(r.right - mr.width, 8, innerWidth - mr.width - 8) + 'px'; m.style.top = clamp(r.bottom + 6, 8, innerHeight - mr.height - 8) + 'px';
+  const apply = (patch) => { S.dr = {...(S.dr || {range: 'all', cmp: 'none'}), ...patch}; TIME.cache.clear(); renderAll(); openDrMenu(); };
+  m.addEventListener('click', e => {
+    e.stopPropagation();
+    const k = e.target.closest('[data-dr]')?.dataset.dr, c = e.target.closest('[data-cmp]')?.dataset.cmp;
+    if (k) apply(k === 'custom' ? {range: 'custom', from: $('#drFrom').value, to: $('#drTo').value} : {range: k});
+    if (c) apply({cmp: c});
+  });
+  m.addEventListener('change', e => { if (e.target.type === 'date') apply({range: 'custom', from: $('#drFrom').value, to: $('#drTo').value}); });
+}
+
+/* Ask Sahil: "year to date revenue", "absences vs last year", "last quarter by department", "rolling 3 months" */
+const DR_AR = {ytd: 'منذ بداية العام', mtd: 'هذا الشهر', lastm: 'الشهر الماضي', qtd: 'هذا الربع', lastq: 'الربع الماضي', '3m': 'آخر 3 أشهر', '12m': 'آخر 12 شهرًا', '7d': 'آخر 7 أيام', '30d': 'آخر 30 يومًا', lasty: 'العام الماضي', all: 'كل التواريخ'};
+function sahilTime(q, Q, ar){
+  const D = fcDate(); if (!D) return null;
+  const n = ' ' + norm(q).replace(/[?؟.!,]/g, ' ').replace(/\s+/g, ' ') + ' ';
+  let cmp = null, rng = null, tv = null;
+  const YOY = / (vs|versus|compared (to|with)|than|against|over) (the )?(same period )?last year | year on year | yoy | same period last year | (مقارنه ب|مقابل|عن) ?(ال)?(عام|سنه) (ال)?ماضي(ه)? /;
+  const PREV = / (vs|versus|compared (to|with)|than|against) (the )?(previous|prior|last) (period|month|quarter|week) | previous period | الفتره السابقه /;
+  if (YOY.test(n)) cmp = 'yoy'; else if (PREV.test(n)) cmp = 'prev';
+  const n2 = n.replace(YOY, ' ').replace(PREV, ' ');
+  const R = [[/ (year to date|ytd|so far this year|this year) | منذ بدايه (العام|السنه) | هذا العام | هذه السنه /, 'ytd'], [/ (month to date|mtd|this month) | هذا الشهر /, 'mtd'], [/ last month | الشهر الماضي /, 'lastm'],
+    [/ (quarter to date|qtd|this quarter) | هذا الربع /, 'qtd'], [/ last quarter | الربع الماضي /, 'lastq'], [/ (last|past) (3|three) months | اخر (3|ثلاثه) اشهر /, '3m'],
+    [/ (last|past) (12|twelve) months | past year | اخر 12 شهر(ا)? /, '12m'], [/ (last|past) (7|seven) days | (last|past) week | اخر (7|سبعه) ايام /, '7d'], [/ (last|past) (30|thirty) days | اخر 30 يوم(ا)? /, '30d'], [/ last year | (العام|السنه) الماضي(ه)? /, 'lasty']];
+  for (const [re, k] of R) if (re.test(n2)){ rng = k; break; }
+  if (/ rolling (3|three)( months?)? | (3|ثلاثه) اشهر متحرك/.test(n)) tv = 'r3'; else if (/ rolling (12|twelve)( months?)? /.test(n)) tv = 'r12'; else if (/ (running total|cumulative|cumulatively) | تراكمي /.test(n)) tv = 'cum';
+  if (!cmp && !rng && !tv) return null;
+  const mName = Q.measures[0] || MEAS_DEFAULT().f, fd = FMAP.get(mName);
+  const m = mName === RECORDS ? {f: RECORDS, agg: 'count'} : {f: mName, agg: isCalcMeasure(mName) ? 'sum' : (modelAgg(mName) && fd?.type === 'number' ? modelAgg(mName) : fd?.type === 'number' ? 'sum' : 'dcount')};
+  const ML = mName === RECORDS ? (ar ? 'عدد الصفوف' : 'Rows') : isCalcMeasure(mName) || m.agg === 'sum' ? mName : measureLabel(m);
+  const dim = Q.dims.find(d => !isDateField(d)) || null, mf = `${D} (Month)`;
+  const byF = {}; for (const v of Q.values) (byF[v.f] ||= []).push(v.v);
+  const filters = Object.entries(byF), fText = filters.length ? ` (${filters.map(([f, v]) => `${shortName(f)} = ${v.join(', ')}`).join('; ')})` : '';
+  const saved = S.dr;
+  try {
+    if (rng || cmp) S.dr = {range: rng || saved?.range || 'all', from: saved?.from, to: saved?.to, cmp: cmp || 'none'};
+    TIME.cache.clear();
+    const rows = qrows(filters), w = DR.on() ? drWindow() : null;
+    const rName = rng ? (ar ? DR_AR[rng] : (DR_PRESETS.find(p => p[0] === rng) || [])[1].toLowerCase()) : w ? (ar ? 'الفترة المحددة' : 'the chosen dates') : (ar ? 'كل التواريخ' : 'all dates');
+    const span = w ? `${dayLabel(w.from)} – ${dayLabel(w.to)}` : '';
+    const pctOf = (a, b) => { if (a == null || b == null) return null; const pc = fmtKind(m) === 'percent'; const d = pc ? a - b : b ? (a - b) / Math.abs(b) : null; return d == null ? null : `${d >= 0 ? '▲' : '▼'} ${(Math.abs(d) * 100).toFixed(1)}${pc ? (ar ? ' نقطة' : ' pts') : '%'}`; };
+    if (tv){
+      const g = groupRows(rows.filter(r => r[mf]), r => r[mf]), ks = [...g.keys()].sort();
+      TIME.v = {dims: [mf]}; const vals = ks.map(k => timeVal({...m, time: tv}, g.get(k))); TIME.v = null;
+      if (!ks.length) return {text: ar ? 'لا توجد بيانات لهذه الفترة.' : 'There is no data for that period.'};
+      const T_AR = {r3: 'متحرك 3 أشهر', r12: 'متحرك 12 شهرًا', cum: 'المجموع التراكمي'};
+      return {text: ar ? `**${ML} · ${T_AR[tv]}**${fText}: في ${monthLabel(ks.at(-1))} بلغ **${fmtVal(vals.at(-1), m)}**${vals.length > 1 ? `، مقابل ${fmtVal(vals.at(-2), m)} في ${monthLabel(ks.at(-2))}` : ''}.`
+        : `**${ML}, ${TIME_SHORT[tv]}**${fText}: **${fmtVal(vals.at(-1), m)}** in ${monthLabel(ks.at(-1))}${vals.length > 1 ? `, against ${fmtVal(vals.at(-2), m)} in ${monthLabel(ks.at(-2))}` : ''}.`,
+        chart: {type: 'line', dims: [mf], measures: [{...m, time: tv}], vfilters: filters.map(([f, v]) => [f, v]), title: `${ML} · ${TIME_SHORT[tv]}`}};
+    }
+    const cur = measureVal(m, rows);
+    if (cur == null && !rows.length) return {text: ar ? `لا توجد بيانات في ${rName}${span ? ` (${span})` : ''}.` : `There is no data for ${rName}${span ? ` (${span})` : ''}.`};
+    let text = ar ? `**${ML}، ${rName}**${span ? ` (${span})` : ''}${fText}: **${fmtVal(cur, m)}**` : `**${ML}, ${rName}**${span ? ` (${span})` : ''}${fText}: **${fmtVal(cur, m)}**`;
+    if (cmp){ const b = timeVal({...m, time: cmp}, rows), pc = pctOf(cur, b);
+      text += b == null ? (ar ? `؛ لا توجد بيانات للمقارنة.` : `; there is no data for the ${cmpLabel(cmp)}.`) : (ar ? `، ${pc} مقارنة بـ ${cmp === 'yoy' ? 'نفس الفترة من العام الماضي' : 'الفترة السابقة'} (${fmtVal(b, m)}).` : `, ${pc} vs the ${cmpLabel(cmp)} (${fmtVal(b, m)}).`); }
+    else text += '.';
+    if (dim){
+      const g = groupRows(rows, r => keyOf(r[dim])); g.delete('(Blank)');
+      TIME.v = {dims: [dim]};
+      const list = [...g].map(([k, rs]) => ({k, v: measureVal(m, rs), c: cmp ? timeVal({...m, time: cmp}, rs) : null})).filter(x => x.v != null).sort((a, b) => b.v - a.v).slice(0, 10);
+      TIME.v = null;
+      text += `\n\n| ${shortName(dim)} | ${ML} |${cmp ? ` ${ar ? 'التغيّر' : `vs ${cmp === 'yoy' ? 'last year' : 'previous'}`} |` : ''}\n|---|---|${cmp ? '---|' : ''}\n` + list.map(x => `| ${x.k} | ${fmtVal(x.v, m)} |${cmp ? ` ${pctOf(x.v, x.c) || '–'} |` : ''}`).join('\n');
+    }
+    const res = {text: text + (ar ? '' : ''), action: {label: ar ? 'طبّق هذه الفترة على التقرير' : 'Apply these dates to the report', act: 'dr', dr: {...S.dr}}};
+    if (!dim && w){ const months = []; for (let k = w.from.slice(0, 7); k <= w.to.slice(0, 7); k = monthAdd(k, 1)) months.push(k);
+      if (months.length >= 2) res.chart = {type: 'column', dims: [mf], measures: cmp ? [m, {...m, time: cmp, label: `${ML} · ${cmpLabel(cmp)}`}] : [m], vfilters: [[mf, months], ...filters], title: `${ML} · ${rName}`}; }
+    return res;
+  } finally { S.dr = saved; TIME.v = null; TIME.cache.clear(); }
+}
 /* ============================== default report ============================== */
 function sampleReport(){
   const pages = sampleReportBase(), d = sampleDetailPage();
@@ -5791,7 +6028,7 @@ function ranked(rows, dim, m){
   return [...g].map(([k, rs]) => ({k, v: measureVal(m, rs)})).filter(x => x.v != null);
 }
 const pctStr = x => (x >= 0 ? '▲ ' : '▼ ') + Math.abs(x * 100).toFixed(1) + '%';
-const additive = m => m.f === RECORDS || (['sum', 'count'].includes(m.agg) && !isCalcMeasure(m.f));
+const additive = m => !m.time && (m.f === RECORDS || ((['sum', 'count'].includes(m.agg) && !isCalcMeasure(m.f))));
 function sahil(q){
   if (!ds() || !ROWS.length) return {text: T().nodata};
   const chat = curChat(), Q = parseQuestion(q), ar = Q.ar, I = Q.intent;
@@ -5802,6 +6039,7 @@ function sahil(q){
   const followUp = /^(and|what about|how about|also|و|وماذا عن|ماذا عن|وكم|وما|طيب)\b/.test(Q.qn) || (!Q.measures.length && !Q.dims.length && (Q.values.length || Q.years.length || Q.months.length));
   if (I.help) return {text: helpText(ar)};
   { const mres = sahilModel(q, ar); if (mres) return mres; }
+  { const tres = sahilTime(q, Q, ar); if (tres) return tres; }
   if (/\b(what('?s| has| have)? (changed|new)|changes? since|since (last|yesterday|the last)|anything new)\b/i.test(q) || /(ما|ماذا) (الذي )?(تغير|تغيّر)|ما الجديد|منذ آخر/.test(q)) return {text: changesText(ar, q)};
   if (followUp && ctx.kind){
     if (ctx.kind === 'trend' && !Q.dims.length) I.trend = true;
@@ -6080,7 +6318,7 @@ function renderChatMsg(m){
   if (m.role === 'user'){ el.textContent = m.text; return; }
   el.innerHTML = (m.pending ? `<div class="st busy">${esc(T().thinking)}</div>` : mdLite(m.text || ''))
     + (m.chart && !m.pending ? `<div class="mini-chart"></div><button class="btn sm" type="button" data-add="${i}" ${m.addedTo ? 'disabled' : ''}>${esc(m.addedTo ? T().added : T().addChart)}</button>` : '')
-    + (m.action && !m.pending ? `<button class="btn sm" type="button" data-chatact="${esc(m.action.act)}">${esc(m.action.label)}</button>` : '')
+    + (m.action && !m.pending ? `<button class="btn sm" type="button" data-chatact="${esc(m.action.act)}" data-i="${i}">${esc(m.action.label)}</button>` : '')
     + (m.did?.length ? `<div class="did">${m.did.map(d => `<span dir="auto">✓ ${esc(d)}</span>`).join('')}</div>` : '');
   const box = $('.mini-chart', el);
   if (box){
@@ -6125,6 +6363,7 @@ $('#chat').addEventListener('click', e => {
   if (add){ const m = curChat().msgs[+add.dataset.add]; addChartFromChat(m); return renderChat(); }
   const act = e.target.closest('[data-chatact]')?.dataset.chatact;
   if (act === 'model'){ closeChat(); return openModel(); }
+  if (act === 'dr'){ const mm = curChat().msgs[+e.target.closest('[data-chatact]').dataset.i]; S.dr = {...mm.action.dr}; TIME.cache.clear(); renderAll(); toast(`Report now shows ${drLabel()}${DR.cmp() ? ', compared with the ' + cmpLabel(DR.cmp()) : ''}.`); return; }
   const c = e.target.closest('[data-c]')?.dataset.c;
   if (c === 'close') closeChat();
   if (c === 'clear'){ CHATS[S.reportId] = {msgs: [], ctx: {}}; renderChat(); }
@@ -6396,7 +6635,7 @@ async function drawPlayground(){
 $('#btnPlay').onclick = () => openPlayground();
 function stashReport(){
   const r = curReport(); if (!r) return;
-  Object.assign(r, {active: S.active, pages: S.pages, pageIdx: S.pageIdx, dt: S.dt || null,
+  Object.assign(r, {active: S.active, pages: S.pages, pageIdx: S.pageIdx, dt: S.dt || null, drange: S.dr || null,
     sel: Object.fromEntries(Object.entries(S.sel).filter(([, x]) => x.size).map(([k, x]) => [k, [...x]])),
     hist: {stack: HIST.stack, i: HIST.i}});
 }
@@ -6415,7 +6654,7 @@ function loadReport(r){
   S.sel = Object.fromEntries(Object.entries(r.sel || {}).map(([k, a]) => [k, new Set(a)]));
   const liveRows = S.datasets[S.active]?.rows || [];
   for (const [k, set] of Object.entries(S.sel)){ if (!liveRows.length || !(k in (liveRows[0] || {}))) continue; const have = new Set(liveRows.map(x => keyOf(x[k]))); for (const val of [...set]) if (!have.has(val)) set.delete(val); }
-  S.dt = r.dt || null; S.selected = null;
+  S.dt = r.dt || null; S.selected = null; S.dr = r.drange || null; TIME.cache.clear();
   HIST.stack = r.hist ? r.hist.stack : []; HIST.i = r.hist ? r.hist.i : -1;
   closeModal(); closeMenu(); buildModel(); renderAll();
   if (!HIST.stack.length) commit();
