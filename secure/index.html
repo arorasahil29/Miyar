@@ -758,7 +758,7 @@ body.exporting .card.sel{border-color:var(--line);box-shadow:var(--shadow)}
 .lp-or::before,.lp-or::after{content:"";flex:1;height:1px;background:var(--line)}
 .lp-f{display:grid;gap:12px}
 .lp-f label{display:grid;gap:5px;font-size:13px;color:var(--ink2)}
-.lp-f input[type=text],.lp-f input[type=email]{font:inherit;font-size:14px;padding:10px 12px;border:1px solid var(--line2);border-radius:9px;background:var(--surface);color:var(--ink)}
+.lp-f input[type=text],.lp-f input[type=email],.lp-f input[type=password]{font:inherit;font-size:14px;padding:10px 12px;border:1px solid var(--line2);border-radius:9px;background:var(--surface);color:var(--ink)}
 .lp-f input:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
 .lp-f .btn.primary{justify-content:center;padding:11px 14px;font-size:14px}
 .lp-kind{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -7108,6 +7108,7 @@ function lpKindOf(email){
 }
 function showSignIn(reason, preview){
   if ($('#signin')) return;
+  LP.demo = preview === 'demo';
   LP.preview = preview ? {org: 'Al Noor Group', provider: 'Microsoft Entra ID', sso: true, email: true, personal: 'approval', domains: ['alnoor.ae'], orgApproval: false, ...LP.preview, ...(typeof preview === 'object' ? preview : {})} : null;
   LP.step = 'start'; LP.reason = reason;
   const logo = `<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="12" width="5" height="10" rx="1.5" fill="#7ff0d4"/><rect x="9.5" y="6" width="5" height="16" rx="1.5" fill="#9fb0ff"/><rect x="17" y="2" width="5" height="20" rx="1.5" fill="#eef1ff"/></svg>`;
@@ -7145,7 +7146,7 @@ function lpGo(i, user){
 }
 function lpPreviewBar(){
   const el = $('#lpPv'); if (!el) return;
-  if (!LP.preview){ el.remove(); return; }
+  if (!LP.preview || LP.demo){ el.className = ''; el.innerHTML = ''; return; }
   const c = LP.preview;
   el.className = 'lp-pv';
   el.innerHTML = `<b>Preview</b><span>Try the settings an administrator can choose:</span>
@@ -7162,6 +7163,7 @@ function lpPreviewBar(){
 }
 function lpRender(){
   const card = $('#lpCard'); if (!card) return;
+  if (LP.demo) return lpDemo(card);
   const c = lpCfg(), next = location.pathname + location.search;
   const signup = c.email && LP.tab === 'up';
   const expired = LP.reason === 'expired' ? '<p class="lp-msg err">Your session has ended. Sign in again to keep working; changes from the last few seconds may not have been saved.</p>' : '';
@@ -7215,6 +7217,46 @@ function lpRender(){
   if (LP.preview && $('#lpSso')) $('#lpSso').onclick = () => lpMsg('hint', `Preview: this button opens ${c.provider}, where people sign in with their work account and multi-factor check, then come back here signed in.`);
   const em = $('#lpEmail');
   if (em){ em.oninput = lpHint; lpHint(); $('#lpF').onsubmit = e => { e.preventDefault(); lpKeep(); lpStart(); }; }
+}
+const DEMO_USER = {user: 'demo@miyar.ae', pass: 'Miyar@2026', name: 'Demo user'};
+function lpDemo(card){
+  card.innerHTML = `<div class="lp-mb" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24"><rect x="2" y="12" width="5" height="10" rx="1.5" fill="var(--s3)"/><rect x="9.5" y="6" width="5" height="16" rx="1.5" fill="var(--accent)"/><rect x="17" y="2" width="5" height="20" rx="1.5" fill="var(--s1)"/></svg>Miyar</div>
+    <h1 id="lpTitle">Sign in</h1><p class="lead">Welcome to Miyar. The demo account is filled in for you: press <b>Sign in</b> to open the attendance dashboard.</p>
+    <form class="lp-f" id="lpDemoF" novalidate>
+      <label>Username or email<input id="lpUser" type="text" autocomplete="username" maxlength="254" value="${esc(DEMO_USER.user)}" required></label>
+      <label>Password<span style="position:relative;display:block"><input id="lpPass" type="password" autocomplete="current-password" maxlength="200" value="${esc(DEMO_USER.pass)}" required style="width:100%;box-sizing:border-box;padding-right:64px">
+        <button type="button" id="lpEye" class="btn ghost" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);padding:4px 8px;font-size:12px" aria-label="Show password" aria-pressed="false">Show</button></span></label>
+      <button class="btn primary" type="submit" id="lpGo">Sign in</button></form>
+    <p class="lp-msg" id="lpMsg" role="status"></p>
+    <p class="hint" style="font-size:12px;margin:0">This copy runs entirely in your browser, so the demo account is for the walkthrough only: it does not protect any data. On your organisation's Miyar server, people sign in with their company account or a one-time email code. <a href="#signin" id="lpOther">See those options</a></p>`;
+  const pass = $('#lpPass'), eye = $('#lpEye');
+  eye.onclick = () => { const show = pass.type === 'password'; pass.type = show ? 'text' : 'password'; eye.textContent = show ? 'Hide' : 'Show'; eye.setAttribute('aria-pressed', show); eye.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); };
+  $('#lpOther').onclick = e => { e.preventDefault(); LP.demo = false; LP.step = 'start'; LP.tab = 'in'; lpPreviewBar(); lpRender(); };
+  $('#lpDemoF').onsubmit = async e => {
+    e.preventDefault();
+    const u = $('#lpUser').value.trim(), pw = pass.value;
+    if (!u) return lpMsg('err', 'Enter your username or email.');
+    if (!pw) return lpMsg('err', 'Enter your password.');
+    if (u.toLowerCase() !== DEMO_USER.user || pw !== DEMO_USER.pass) return lpMsg('err', `That username or password is not right. The demo account is ${DEMO_USER.user} with password ${DEMO_USER.pass}.`);
+    const btn = $('#lpGo'); btn.disabled = true; btn.textContent = 'Signing in…';
+    await new Promise(r => setTimeout(r, 450));
+    lpOpenAttendance();
+  };
+}
+function lpOpenAttendance(){
+  clearTimeout(LP.t); $('#signin')?.remove(); LP.preview = null; LP.demo = false;
+  const isAtt = r => r.active === ATT_NAME && (r.pages || []).some(pg => pg.name === 'Attendance overview');
+  if (!(S.active === ATT_NAME && S.pages.some(pg => pg.name === 'Attendance overview'))){
+    commit(); stashReport();
+    const other = REPORTS.find(r => r.id !== S.reportId && isAtt(r));
+    const blank = !S.active && S.pages.every(pg => !pg.visuals.length);
+    if (other) loadReport(other);
+    else if (blank) loadAttendanceSample();              // an empty report: fill it
+    else { ensureSample(ATT_NAME, false); newReport('Employee attendance', ATT_NAME, attendanceReport()); buildModel(); seedAttendanceSnapshot(); renderAll(); }   // never overwrite someone's report
+  }
+  const i = S.pages.findIndex(pg => pg.name === 'Attendance overview');
+  if (i >= 0 && S.pageIdx !== i){ S.pageIdx = i; S.selected = null; renderAll(); }
+  toast(`Welcome, ${DEMO_USER.name}. This is the attendance overview.`);
 }
 function lpKeep(){ if ($('#lpEmail')) LP.email = $('#lpEmail').value.trim(); if ($('#lpName')) LP.name = $('#lpName').value.trim(); }
 function lpMsg(cls, text){ const m = $('#lpMsg'); if (m){ m.className = 'lp-msg ' + cls; m.textContent = text; } }
@@ -7384,7 +7426,7 @@ async function initServer(){
 }
 async function boot(){
   const cfg = await detectServer();
-  if (!cfg){ init(); commit(); histButtons(); if (location.hash === '#signin') showSignIn(null, true); return; }
+  if (!cfg){ init(); commit(); histButtons(); showSignIn(null, location.hash === '#signin' ? true : 'demo'); return; }
   SRV.cfg = cfg;
   try {
     const me = await api('GET', 'me');
