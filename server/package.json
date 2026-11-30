@@ -4,10 +4,15 @@
   "description": "Miyar server: OpenID Connect sign-in, shared reports and datasets in PostgreSQL, roles and audit log.",
   "license": "MIT",
   "main": "server.js",
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
   "dependencies": {
     "express": "^4.21.2",
+    "nodemailer": "10.6.0",
     "openid-client": "^5.7.1",
     "pg": "^8.13.1"
   },

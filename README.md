@@ -32,6 +32,7 @@ It needs an internet connection the first time, to load these libraries from cdn
 - **Present**: a full-screen briefing built from the report (headline figures, trend, best and weakest, what changed, forecast, what-if, takeaways), read aloud in English or Arabic with captions; arrow keys, Space to pause, M for voice, Esc to exit
 - **Employee attendance sample**: 18 fictional employees, three per department, in Dubai, Abu Dhabi and Sharjah, plus an employee list (grade, manager, join date, contract) linked on Employee ID, with daily attendance for January to October 2026 (Monday to Friday, UAE public holidays excluded); opens on first start, with a multi-select employee filter and a map of attendance by location
 - Company sign-in (Microsoft Entra ID, Google, Okta, Keycloak or any OpenID Connect provider), shared reports, roles and an activity log with **Miyar server**. See [server/README.md](server/README.md)
+- **Sign-in page** that shows off what Miyar does while people sign in. Besides company sign-in, an administrator can turn on **email sign-in with one-time codes** (no passwords): staff sign up with their work address, and guests with a personal address once an administrator approves them. Open **Report → Preview the sign-in page** to try it without a server.
 - Live data sources through **Miyar Gateway**: SAP HANA, SAP S/4HANA and BW (OData), Oracle, Databricks, Snowflake, BigQuery, SQL Server, Azure Synapse, PostgreSQL, Redshift, MySQL and OData feeds. See [gateway/README.md](gateway/README.md)
 - Cross-filtering, drill-down hierarchies, drill-through detail pages, calculated fields
 - Multiple reports and pages, undo/redo/reset, light and dark themes, phone layout
@@ -39,7 +40,7 @@ It needs an internet connection the first time, to load these libraries from cdn
 
 ## Run it for your organisation (Docker)
 
-Miyar server adds company sign-in (any OpenID Connect provider), shared reports and datasets, roles and an activity log. It runs anywhere Docker runs.
+Miyar server adds company sign-in (any OpenID Connect provider) and optional email sign-in, shared reports and datasets, roles and an activity log. It runs anywhere Docker runs.
 
 ```bash
 cp .env.example .env                                            # secrets and sign-in settings

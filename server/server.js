@@ -39,6 +39,12 @@ const CFG = {
   adminEmails: list('ADMIN_EMAILS'), adminGroups: list('ADMIN_GROUPS'), editorGroups: list('EDITOR_GROUPS'),
   defaultRole: env('DEFAULT_ROLE', 'viewer'), allowedDomains: list('ALLOWED_EMAIL_DOMAINS'),
   firstUserAdmin: env('FIRST_USER_ADMIN', 'true') !== 'false',
+  // Email sign-in with one-time codes (no passwords). On with AUTH_MODE=email, or alongside company sign-in with EMAIL_SIGNIN=on.
+  emailSignIn: env('AUTH_MODE', 'oidc') === 'email' || env('EMAIL_SIGNIN', 'off') === 'on',
+  personalEmails: env('PERSONAL_EMAILS', 'off'),           // off | approval: addresses outside ALLOWED_EMAIL_DOMAINS
+  orgEmailApproval: env('ORG_EMAIL_APPROVAL', 'false') === 'true',
+  smtp: {host: env('SMTP_HOST', ''), port: Number(env('SMTP_PORT', 587)), secure: env('SMTP_SECURE', 'false') === 'true',
+    user: env('SMTP_USER', ''), pass: env('SMTP_PASSWORD', ''), from: env('SMTP_FROM', ''), requireTLS: env('SMTP_REQUIRE_TLS', 'true') !== 'false'},
   orgName: env('ORG_NAME', 'My organisation'), orgSlug: env('ORG_SLUG', 'default'),
   storage: env('STORAGE_DRIVER', 'local'), dataDir: path.resolve(env('DATA_DIR', '/data')),
   s3: {bucket: env('S3_BUCKET', ''), region: env('S3_REGION', 'us-east-1'), endpoint: env('S3_ENDPOINT', ''),
@@ -52,7 +58,13 @@ const CFG = {
 function fail(msg){ console.error(`\n[config] ${msg}\n`); process.exit(1); }
 if (!process.env.DATABASE_URL) fail('Set DATABASE_URL, e.g. postgres://miyar:secret@db:5432/miyar');
 if (CFG.sessionSecret.length < 32) fail('Set SESSION_SECRET to at least 32 random characters (for example: openssl rand -hex 32).');
-if (!['oidc', 'dev'].includes(CFG.authMode)) fail('AUTH_MODE must be "oidc" or "dev".');
+if (!['oidc', 'email', 'dev'].includes(CFG.authMode)) fail('AUTH_MODE must be "oidc", "email" or "dev".');
+if (!['off', 'approval'].includes(CFG.personalEmails)) fail('PERSONAL_EMAILS must be "off" or "approval".');
+if (CFG.emailSignIn){
+  if (!CFG.allowedDomains.length && CFG.personalEmails === 'off') fail('Email sign-in needs ALLOWED_EMAIL_DOMAINS (your organisation\'s email domains), or PERSONAL_EMAILS=approval.');
+  if (CFG.authMode !== 'dev' && (!CFG.smtp.host || !CFG.smtp.from)) fail('Email sign-in needs SMTP_HOST and SMTP_FROM to send the codes.');
+  if (CFG.authMode === 'email' && !CFG.adminEmails.length) console.warn('\n*** AUTH_MODE=email without ADMIN_EMAILS: the first organisation address to sign in becomes an administrator. Set ADMIN_EMAILS to choose who. ***\n');
+}
 if (CFG.authMode === 'oidc' && (!CFG.oidc.issuer || !CFG.oidc.clientId)) fail('Set OIDC_ISSUER and OIDC_CLIENT_ID (and OIDC_CLIENT_SECRET for confidential clients).');
 if (!['admin', 'editor', 'viewer'].includes(CFG.defaultRole)) fail('DEFAULT_ROLE must be admin, editor or viewer.');
 if (CFG.authMode === 'dev') console.warn('\n*** AUTH_MODE=dev: anyone who can reach this server is signed in as an administrator. Use only for local trials. ***\n');
@@ -85,6 +97,13 @@ async function migrate(){
       await c.query('INSERT INTO schema_version (version) VALUES (2)');
       await c.query('COMMIT');
       console.log('[db] schema upgraded to version 2 (playgrounds)');
+    }
+    if ((rows[0].v || 1) < 3){
+      await c.query('BEGIN');
+      await c.query(fs.readFileSync(path.join(__dirname, 'schema-3.sql'), 'utf8'));
+      await c.query('INSERT INTO schema_version (version) VALUES (3)');
+      await c.query('COMMIT');
+      console.log('[db] schema upgraded to version 3 (email sign-in, account approval)');
     }
     const org = await c.query('SELECT * FROM orgs WHERE slug = $1', [CFG.orgSlug]);
     if (org.rows.length){
@@ -181,6 +200,7 @@ async function resolveRole(existing, email, claims){
   if (CFG.authMode === 'dev') return 'admin';
   const e = String(email || '').toLowerCase();
   if (e && CFG.adminEmails.includes(e)) return 'admin';
+  if (claims.__personal) return existing ? existing.role : 'viewer';   // personal email accounts: never promoted automatically
   if (CFG.adminGroups.length || CFG.editorGroups.length){   // groups from the identity provider decide
     const g = claimList(claims, CFG.oidc.roleClaim);
     if (g.some(x => CFG.adminGroups.includes(x))) return 'admin';
@@ -194,17 +214,19 @@ async function resolveRole(existing, email, claims){
   }
   return CFG.defaultRole;
 }
-async function signIn(req, res, {issuer, subject, email, name, claims, idToken}){
-  if (CFG.allowedDomains.length){
+async function signIn(req, res, {issuer, subject, email, name, claims, idToken, accountType = 'organisation'}){
+  if (CFG.allowedDomains.length && issuer !== 'email'){   // email accounts are checked when the code is asked for
     const domain = String(email || '').toLowerCase().split('@')[1];
     if (!domain || !CFG.allowedDomains.includes(domain)) throw new HttpError(403, 'Your account is not allowed to use this Miyar installation.');
   }
   const existing = (await db('SELECT * FROM users WHERE org_id = $1 AND issuer = $2 AND subject = $3', [ORG.id, issuer, subject])).rows[0];
-  const role = await resolveRole(existing, email, claims || {});
+  if (existing && existing.status !== 'active')
+    throw new HttpError(403, existing.status === 'pending' ? 'Your account is waiting for an administrator to approve it.' : 'This account has been turned off. Ask an administrator.');
+  const role = await resolveRole(existing, email, {...(claims || {}), __personal: accountType === 'personal'});
   const user = existing
     ? (await db('UPDATE users SET email = $1, name = $2, role = $3, last_login_at = now() WHERE id = $4 RETURNING *', [email, name, role, existing.id])).rows[0]
-    : (await db('INSERT INTO users (id, org_id, issuer, subject, email, name, role, last_login_at) VALUES ($1,$2,$3,$4,$5,$6,$7, now()) RETURNING *',
-        [crypto.randomUUID(), ORG.id, issuer, subject, email, name, role])).rows[0];
+    : (await db('INSERT INTO users (id, org_id, issuer, subject, email, name, role, account_type, last_login_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8, now()) RETURNING *',
+        [crypto.randomUUID(), ORG.id, issuer, subject, email, name, role, accountType])).rows[0];
   const sid = crypto.randomBytes(32).toString('base64url');
   await db(`INSERT INTO sessions (id_hash, user_id, org_id, id_token, expires_at) VALUES ($1,$2,$3,$4, now() + ($5 || ' hours')::interval)`,
     [sha(sid), user.id, ORG.id, idToken || null, String(CFG.sessionHours)]);
@@ -219,7 +241,7 @@ async function authenticate(req, _res, next){
     const sid = cookies(req).miyar_sid;
     if (sid){
       const {rows} = await db(`SELECT u.*, s.expires_at, s.id_token FROM sessions s JOIN users u ON u.id = s.user_id
-        WHERE s.id_hash = $1 AND s.expires_at > now()`, [sha(sid)]);
+        WHERE s.id_hash = $1 AND s.expires_at > now() AND u.status = 'active'`, [sha(sid)]);
       if (rows[0]){ req.user = rows[0]; req.org = ORG; req.sidHash = sha(sid); }
     }
     next();
@@ -263,7 +285,8 @@ for (const dir of ['vendor', 'fonts']) router.use('/' + dir, express.static(path
 let appHtml = null, appCsp = null;
 function loadApp(){
   const html = fs.readFileSync(CFG.appFile, 'utf8');
-  const secure = /<meta name="miyar-build" content="secure">/.test(html);
+  // the marker is a real <meta> tag outside any script (the app's own code mentions it in a comment)
+  const secure = /<meta name="miyar-build" content="secure">/.test(html.replace(/<script\b[\s\S]*?<\/script>/g, ''));
   // inline code is allowed only by its exact hash; 'unsafe-eval' is for calculated-field formulas, validated by the app first
   const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => `'sha256-${crypto.createHash('sha256').update(m[1], 'utf8').digest('base64')}'`);
   appCsp = (secure ? ["default-src 'none'", `script-src 'self' ${hashes.join(' ')} 'unsafe-eval'`, "style-src 'self' 'unsafe-inline'", "font-src 'self'",
@@ -292,6 +315,7 @@ router.get('/auth/login', async (req, res, next) => {
       await signIn(req, res, {issuer: 'dev', subject: 'local-admin', email: 'admin@localhost', name: 'Local administrator'});
       return res.redirect(nextUrl);
     }
+    if (CFG.authMode === 'email') return res.redirect(nextUrl);   // no company sign-in: the app shows the email sign-in page
     const {generators} = require('openid-client');
     const client = await oidc();
     const verifier = generators.codeVerifier(), state = generators.state(), nonce = generators.nonce();
@@ -322,6 +346,98 @@ router.get('/auth/callback', async (req, res, next) => {
     next(new HttpError(401, 'Sign-in failed. Please try again, or ask your administrator to check the OpenID Connect settings.'));
   }
 });
+
+/* --- email sign-in: one-time codes, no passwords ---
+   - A 6-digit code from crypto.randomInt, stored only as an HMAC (keyed with SESSION_SECRET), valid 10 minutes, single use,
+     cancelled after 5 wrong tries and replaced when a new one is asked for.
+   - The code works only in the browser that asked for it (a sealed, HttpOnly cookie carries the request id).
+   - At most one code a minute and 5 per 15 minutes for an address, and 20 per 15 minutes from one IP address.
+   - Organisation addresses are the ALLOWED_EMAIL_DOMAINS. With company sign-in (AUTH_MODE=oidc) they must use it, so leavers are
+     shut out by the identity provider. Personal addresses are refused, or (PERSONAL_EMAILS=approval) wait for an administrator
+     and start as viewers. Replies do not say whether an account exists. */
+const tiny = express.json({limit: '4kb'});
+const EMAIL_RE = /^[^\s@<>()",;:\\[\]]{1,64}@(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/i;
+const emailKind = email => CFG.allowedDomains.includes(email.split('@')[1]) ? 'organisation' : 'personal';
+const codeHash = (id, code) => crypto.createHmac('sha256', CFG.sessionSecret).update(`email-code:${id}:${code}`).digest('hex');
+const safeNext = n => (String(n || '').startsWith('/') && !String(n).startsWith('//') ? String(n) : (BASE || '/'));
+let mailer = null;
+async function sendMail(to, subject, text){
+  if (!CFG.smtp.host){ console.log(`[email] trial mode, no SMTP_HOST. To ${to}: ${subject}\n${text}`); return; }
+  if (!mailer){
+    let nm; try { nm = require('nodemailer'); } catch { throw new HttpError(500, 'Email sign-in needs the nodemailer package (npm install nodemailer).'); }
+    mailer = nm.createTransport({host: CFG.smtp.host, port: CFG.smtp.port, secure: CFG.smtp.secure, requireTLS: !CFG.smtp.secure && CFG.smtp.requireTLS,
+      auth: CFG.smtp.user ? {user: CFG.smtp.user, pass: CFG.smtp.pass} : undefined});
+  }
+  await mailer.sendMail({from: CFG.smtp.from, to, subject, text});
+}
+router.post('/auth/email/start', csrf, tiny, async (req, res, next) => {
+  try {
+    if (!CFG.emailSignIn) throw new HttpError(404, 'Email sign-in is not turned on for this server.');
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    if (email.length > 254 || !EMAIL_RE.test(email)) throw new HttpError(400, 'Enter a valid email address.');
+    const name = String(req.body?.name || '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 120);
+    const kind = emailKind(email), wanted = req.body?.kind;
+    if (wanted === 'org' && kind === 'personal') throw new HttpError(400, `That is not a ${ORG.name} address. Choose Personal email to request access.`);
+    if (wanted === 'personal' && kind === 'organisation') throw new HttpError(400, `That is a ${ORG.name} work address. Choose Work email.`);
+    if (kind === 'organisation' && CFG.authMode === 'oidc') throw new HttpError(400, `${ORG.name} addresses sign in with ${CFG.oidc.providerName}. Use that button instead.`);
+    if (kind === 'personal' && CFG.personalEmails === 'off')
+      throw new HttpError(403, CFG.allowedDomains.length ? `This Miyar only accepts ${CFG.allowedDomains.map(d => '@' + d).join(', ')} addresses.` : 'This Miyar does not accept personal email addresses.');
+    const ip = req.ip || '';
+    const {rows: [r]} = await db(`SELECT count(*) FILTER (WHERE email = $2)::int AS e, count(*) FILTER (WHERE ip = $3)::int AS i, max(created_at) FILTER (WHERE email = $2) AS last
+      FROM email_codes WHERE org_id = $1 AND created_at > now() - interval '15 minutes' AND (email = $2 OR ip = $3)`, [ORG.id, email, ip]);
+    if (r.last && Date.now() - new Date(r.last).getTime() < 55e3) throw new HttpError(429, 'A code was sent less than a minute ago. Check your inbox and spam folder, or wait a moment.');
+    if (r.e >= 5 || r.i >= 20) throw new HttpError(429, 'Too many codes were asked for. Try again in 15 minutes.');
+    const known = (await db("SELECT status FROM users WHERE org_id = $1 AND issuer = 'email' AND subject = $2", [ORG.id, email])).rows[0];
+    const id = crypto.randomUUID(), code = String(crypto.randomInt(0, 1e6)).padStart(6, '0');
+    await db('UPDATE email_codes SET used_at = now() WHERE org_id = $1 AND email = $2 AND used_at IS NULL', [ORG.id, email]);
+    await db(`INSERT INTO email_codes (id, org_id, email, code_hash, ip, expires_at) VALUES ($1,$2,$3,$4,$5, now() + interval '10 minutes')`, [id, ORG.id, email, codeHash(id, code), ip]);
+    setCookie(res, 'miyar_email', sealed({id, email, name, next: safeNext(req.body?.next), exp: Date.now() + 10 * 60e3}), 600);
+    if (known?.status !== 'disabled'){   // a turned-off account gets the same reply, but no email
+      try {
+        await sendMail(email, `Your Miyar sign-in code for ${ORG.name}`, `Your Miyar sign-in code is: ${code}\n\nIt works once, for 10 minutes, in the browser where you asked for it.\n\nIf you did not ask for it, you can ignore this email. Nobody can sign in without the code.\n\n${PUBLIC_URL}/\n`);
+      } catch (e){
+        await db('DELETE FROM email_codes WHERE id = $1', [id]);
+        console.error('[email] could not send:', e.message);
+        throw new HttpError(502, 'The email could not be sent. Try again later, or ask your administrator to check the SMTP settings.');
+      }
+    }
+    res.json({ok: true});
+  } catch (e){ next(e); }
+});
+router.post('/auth/email/verify', csrf, tiny, async (req, res, next) => {
+  try {
+    if (!CFG.emailSignIn) throw new HttpError(404, 'Email sign-in is not turned on for this server.');
+    const flow = unseal(cookies(req).miyar_email);
+    if (!flow || flow.exp < Date.now()) throw new HttpError(400, 'This code has expired, or was asked for in another browser. Ask for a new one.', {restart: true});
+    const code = String(req.body?.code || '');
+    if (!/^\d{6}$/.test(code)) throw new HttpError(400, 'Enter the 6 digits from the email.');
+    const row = (await db(`UPDATE email_codes SET attempts = attempts + 1 WHERE id = $1 AND org_id = $2 AND used_at IS NULL AND expires_at > now() AND attempts < 5 RETURNING *`,
+      [flow.id, ORG.id])).rows[0];
+    if (!row){ setCookie(res, 'miyar_email', '', 0); throw new HttpError(400, 'This code no longer works: it expired, a newer one was sent, or it was entered wrongly too many times. Ask for a new one.', {restart: true}); }
+    const good = crypto.timingSafeEqual(Buffer.from(row.code_hash, 'hex'), Buffer.from(codeHash(row.id, code), 'hex'));
+    if (!good){
+      const left = 5 - row.attempts;
+      if (left <= 0){ setCookie(res, 'miyar_email', '', 0); throw new HttpError(400, 'That code was entered wrongly too many times. Ask for a new one.', {restart: true}); }
+      throw new HttpError(400, `That code is not right. ${left} ${left === 1 ? 'try' : 'tries'} left.`);
+    }
+    const used = await db('UPDATE email_codes SET used_at = now() WHERE id = $1 AND used_at IS NULL', [row.id]);
+    if (!used.rowCount) throw new HttpError(400, 'This code has already been used. Ask for a new one.', {restart: true});
+    setCookie(res, 'miyar_email', '', 0);
+    const email = row.email, kind = emailKind(email);
+    let user = (await db("SELECT * FROM users WHERE org_id = $1 AND issuer = 'email' AND subject = $2", [ORG.id, email])).rows[0];
+    if (!user && (kind === 'personal' || CFG.orgEmailApproval)){
+      user = (await db(`INSERT INTO users (id, org_id, issuer, subject, email, name, role, status, account_type) VALUES ($1,$2,'email',$3,$3,$4,'viewer','pending',$5) RETURNING *`,
+        [crypto.randomUUID(), ORG.id, email, flow.name || email, kind])).rows[0];
+      await audit({user, org: ORG}, 'user.request', {type: 'user', id: user.id, name: email}, {account_type: kind});
+      if (CFG.adminEmails.length) sendMail(CFG.adminEmails.join(', '), `Miyar: ${email} asked for access`,
+        `${user.name} (${email}, ${kind} email) asked for access to ${ORG.name}'s Miyar.\n\nApprove or reject it in Miyar: your name at the top right, then Users and roles.\n\n${PUBLIC_URL}/\n`).catch(e => console.error('[email]', e.message));
+      return res.json({pending: true, message: `Thanks${flow.name ? ', ' + flow.name.split(' ')[0] : ''}. An administrator of ${ORG.name} has been asked to approve ${email}. Once they do, sign in with a new code.`});
+    }
+    if (user?.status === 'pending') return res.json({pending: true, message: `Your request for ${email} is still waiting for an administrator of ${ORG.name}. Once they approve it, sign in with a new code.`});
+    await signIn(req, res, {issuer: 'email', subject: email, email, name: user?.name || flow.name || email, claims: {}, accountType: kind});
+    res.json({redirect: flow.next || BASE || '/'});
+  } catch (e){ next(e); }
+});
 router.post('/auth/logout', csrf, async (req, res, next) => {
   try {
     let redirect = BASE || '/';
@@ -347,8 +463,9 @@ router.use('/api', csrf, api);
 const small = express.json({limit: '20mb'});
 const large = express.json({limit: CFG.maxUpload, inflate: true});
 
-api.get('/config', (_req, res) => res.json({app: 'miyar-server', version: '1.0.0', authMode: CFG.authMode, org: ORG.name,
-  provider: CFG.oidc.providerName, gateway: !!CFG.gatewayUrl}));
+api.get('/config', (_req, res) => res.json({app: 'miyar-server', version: '1.1.0', authMode: CFG.authMode, org: ORG.name,
+  provider: CFG.oidc.providerName, gateway: !!CFG.gatewayUrl,
+  ...(CFG.emailSignIn ? {emailSignIn: true, personalEmails: CFG.personalEmails, orgDomains: CFG.allowedDomains, orgApproval: CFG.orgEmailApproval} : {})}));
 api.get('/me', (req, res) => {
   if (!req.user) return res.status(401).json({error: 'Sign in to continue.', login: (BASE || '') + '/auth/login'});
   res.json({user: {id: req.user.id, email: req.user.email, name: req.user.name, role: req.user.role}, org: {id: ORG.id, name: ORG.name}});
@@ -545,16 +662,32 @@ api.delete('/playground/:id', need('viewer'), async (req, res, next) => {
 /* users & audit (administrators) */
 api.get('/users', need('admin'), async (_req, res, next) => {
   try {
-    const {rows} = await db('SELECT id, email, name, role, created_at, last_login_at FROM users WHERE org_id = $1 ORDER BY lower(coalesce(name, email))', [ORG.id]);
+    const {rows} = await db(`SELECT id, email, name, role, status, account_type, (issuer = 'email') AS email_sign_in, created_at, last_login_at FROM users WHERE org_id = $1
+      ORDER BY (status = 'pending') DESC, lower(coalesce(name, email))`, [ORG.id]);
     res.json({users: rows, managedByGroups: !!(CFG.adminGroups.length || CFG.editorGroups.length)});
   } catch (e){ next(e); }
 });
 api.patch('/users/:id', need('admin'), small, async (req, res, next) => {
   try {
-    const role = String(req.body?.role || '');
-    if (!ROLE_RANK[role]) throw new HttpError(400, 'Role must be admin, editor or viewer.');
     const target = (await db('SELECT * FROM users WHERE org_id = $1 AND id = $2', [ORG.id, req.params.id])).rows[0];
     if (!target) throw new HttpError(404, 'User not found.');
+    if (req.body?.status !== undefined){   // approve, turn off or turn back on
+      const status = String(req.body.status);
+      if (!['active', 'disabled'].includes(status)) throw new HttpError(400, 'Status must be active or disabled.');
+      if (target.id === req.user.id) throw new HttpError(400, 'You cannot turn off your own account.');
+      if (status === 'disabled' && target.role === 'admin'){
+        const {rows} = await db("SELECT count(*)::int AS n FROM users WHERE org_id = $1 AND role = 'admin' AND status = 'active'", [ORG.id]);
+        if (rows[0].n <= 1) throw new HttpError(400, 'There must be at least one administrator.');
+      }
+      await db('UPDATE users SET status = $1 WHERE id = $2', [status, target.id]);
+      if (status === 'disabled') await db('DELETE FROM sessions WHERE user_id = $1', [target.id]);
+      await audit(req, target.status === 'pending' ? 'user.approve' : 'user.status', {type: 'user', id: target.id, name: target.email}, {from: target.status, to: status});
+      if (target.status === 'pending' && status === 'active') sendMail(target.email, `Your Miyar access for ${ORG.name} is approved`,
+        `An administrator approved your access to ${ORG.name}'s Miyar. Sign in with your email address at:\n\n${PUBLIC_URL}/\n`).catch(e => console.error('[email]', e.message));
+      return res.json({ok: true});
+    }
+    const role = String(req.body?.role || '');
+    if (!ROLE_RANK[role]) throw new HttpError(400, 'Role must be admin, editor or viewer.');
     if (target.role === 'admin' && role !== 'admin'){
       const {rows} = await db("SELECT count(*)::int AS n FROM users WHERE org_id = $1 AND role = 'admin'", [ORG.id]);
       if (rows[0].n <= 1) throw new HttpError(400, 'There must be at least one administrator.');
@@ -562,6 +695,16 @@ api.patch('/users/:id', need('admin'), small, async (req, res, next) => {
     await db('UPDATE users SET role = $1 WHERE id = $2', [role, target.id]);
     if (role !== target.role) await db('DELETE FROM sessions WHERE user_id = $1 AND id_hash <> $2', [target.id, req.sidHash || '']);
     await audit(req, 'user.role', {type: 'user', id: target.id, name: target.email}, {from: target.role, to: role});
+    res.json({ok: true});
+  } catch (e){ next(e); }
+});
+api.delete('/users/:id', need('admin'), async (req, res, next) => {   // reject a request for access
+  try {
+    const target = (await db('SELECT * FROM users WHERE org_id = $1 AND id = $2', [ORG.id, req.params.id])).rows[0];
+    if (!target) throw new HttpError(404, 'User not found.');
+    if (target.status !== 'pending') throw new HttpError(400, 'Only requests waiting for approval can be rejected. Turn the account off instead.');
+    await db('DELETE FROM users WHERE id = $1', [target.id]);
+    await audit(req, 'user.reject', {type: 'user', id: target.id, name: target.email}, {account_type: target.account_type});
     res.json({ok: true});
   } catch (e){ next(e); }
 });
@@ -614,7 +757,7 @@ async function start(){
     try { await migrate(); break; }
     catch (e){ if (i >= 30) throw e; console.log(`[db] waiting for PostgreSQL (${e.message})`); await new Promise(r => setTimeout(r, 2000)); }
   }
-  setInterval(() => db('DELETE FROM sessions WHERE expires_at < now()').catch(() => {}), 3600e3).unref();
-  app.listen(CFG.port, () => console.log(`Miyar server listening on port ${CFG.port} for ${PUBLIC_URL} · org "${ORG.name}" · sign-in: ${CFG.authMode} · storage: ${storage.name}${CFG.gatewayUrl ? ' · gateway: ' + CFG.gatewayUrl : ''}`));
+  setInterval(() => { db('DELETE FROM sessions WHERE expires_at < now()').catch(() => {}); db("DELETE FROM email_codes WHERE created_at < now() - interval '1 day'").catch(() => {}); }, 3600e3).unref();
+  app.listen(CFG.port, () => console.log(`Miyar server listening on port ${CFG.port} for ${PUBLIC_URL} · org "${ORG.name}" · sign-in: ${CFG.authMode}${CFG.emailSignIn && CFG.authMode !== 'email' ? ' + email codes' : ''} · storage: ${storage.name}${CFG.gatewayUrl ? ' · gateway: ' + CFG.gatewayUrl : ''}`));
 }
 start().catch(e => { console.error('[fatal]', e); process.exit(1); });

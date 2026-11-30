@@ -1,6 +1,6 @@
 # Miyar security summary
 
-For IT security and compliance review. Version **1.10.0** (git tag `v1.10.0`; 1.0.0 is commit 317134e).
+For IT security and compliance review. Version **1.11.0** (git tag `v1.11.0`; 1.0.0 is commit 317134e).
 
 ## What to deploy
 
@@ -52,8 +52,10 @@ Tested by loading the secured build with every request to another site blocked. 
 ## Miyar server (optional)
 
 - **Sign-in:** your company's OpenID Connect provider (Entra ID, Okta, Google Workspace, Keycloak, …). Miyar stores no passwords.
+- **Email sign-in (optional, off by default):** a 6-digit, single-use code by email, valid for 10 minutes and only in the browser that asked for it. Codes are stored as an HMAC, 5 wrong tries cancel a code, and requests are rate-limited per address and per IP. When company sign-in is set up, organisation addresses must use it. Personal addresses are refused unless `PERSONAL_EMAILS=approval`; then each needs an admin's approval, has no access until approved, and starts as a viewer. Email codes are only as strong as the mailbox, so use company sign-in with multi-factor authentication for admins and sensitive data. Details are in `server/README.md`.
+- **Accounts** can be turned off by an admin, which ends their sessions at once.
 - **Roles:** viewer, editor and admin, taken from your provider's groups.
-- **Audit log** of sign-ins and sign-outs, and of every dataset, report and playground create, update and delete.
+- **Audit log** of sign-ins and sign-outs, access requests, approvals and account changes, and of every dataset, report and playground create, update and delete.
 - Every record carries the organisation id.
 - **My playground** items are visible only to their owner. The server checks this on every request, not just in the page.
 - **Session cookies** are HttpOnly, SameSite=Lax, and Secure over HTTPS. Requests that change data must carry the `X-Miyar` header, which protects against cross-site request forgery.
@@ -85,12 +87,12 @@ cd secure && sha256sum -c SHA256SUMS
 Every line should end in `OK`. `build.json` records the version, the source commit, the security policy, each library's integrity hash, and the size and SHA-256 of every file. To reproduce the build from source:
 
 ```bash
-git checkout v1.10.0 && cd tools && npm ci && npm run build:secure
+git checkout v1.11.0 && cd tools && npm ci && npm run build:secure
 ```
 
 ## Versions
 
-- Releases are git tags (`v1.0.0`, `v1.1.0`, `v1.2.0`, `v1.3.0`, `v1.3.1`, `v1.3.2`, `v1.4.0`, `v1.4.1`, `v1.5.0`, `v1.5.1`, `v1.6.0`, `v1.6.1`, `v1.6.2`, `v1.7.0`, `v1.8.0`, `v1.9.0`, `v1.9.1`, `v1.10.0`, …).
-- The version shows in the **Report** dialog and on the logo tooltip ("Miyar 1.10.0 · secured build").
+- Releases are git tags (`v1.0.0`, `v1.1.0`, `v1.2.0`, `v1.3.0`, `v1.3.1`, `v1.3.2`, `v1.4.0`, `v1.4.1`, `v1.5.0`, `v1.5.1`, `v1.6.0`, `v1.6.1`, `v1.6.2`, `v1.7.0`, `v1.8.0`, `v1.9.0`, `v1.9.1`, `v1.10.0`, `v1.11.0`, …).
+- The version shows in the **Report** dialog and on the logo tooltip ("Miyar 1.11.0 · secured build").
 - Approve a specific tag and its `SHA256SUMS`. A new version needs a new review.
 - Report security issues privately to the repository owner, not as public issues.

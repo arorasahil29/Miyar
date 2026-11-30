@@ -56,6 +56,28 @@ Pick one way to manage roles:
 
 `ALLOWED_EMAIL_DOMAINS` limits who may sign in at all.
 
+## Email sign-in (work and personal addresses)
+
+People can also sign in, and create their account, with their email address. Miyar emails a 6-digit code instead of using a password, so there are no passwords to store, leak or reset.
+
+| Setting | Who can sign in |
+|---|---|
+| `AUTH_MODE=oidc` (default) | Everyone uses company sign-in. |
+| `AUTH_MODE=oidc` + `EMAIL_SIGNIN=on` + `PERSONAL_EMAILS=approval` | Staff use company sign-in. Guests and contractors create an account with a personal address, and an admin approves it. |
+| `AUTH_MODE=email` + `ALLOWED_EMAIL_DOMAINS=yourcompany.com` | No identity provider. Staff sign up with their work address and join straight away (or after approval with `ORG_EMAIL_APPROVAL=true`). Add `PERSONAL_EMAILS=approval` to accept personal addresses too. |
+
+How it is protected:
+
+- **Organisation addresses** are the `ALLOWED_EMAIL_DOMAINS`. When company sign-in is set up, those addresses must use it, so your identity provider's password and multi-factor rules apply, and people who leave lose access when their company account is closed.
+- **Personal addresses** (gmail.com, outlook.com, …) are refused unless `PERSONAL_EMAILS=approval`. Then they wait for an admin. Until they are approved they have no session and cannot see anything. Once approved they start as **viewers**, and are never promoted automatically by `DEFAULT_ROLE` or groups. A request emails the `ADMIN_EMAILS`, and admins also see it on sign-in and under **Users and roles**.
+- **Codes** are random (`crypto.randomInt`), 6 digits, single use, valid for 10 minutes, and only in the browser that asked for them (a sealed, HttpOnly cookie). They are stored only as an HMAC keyed with `SESSION_SECRET`. Asking for a new code cancels the old one, and 5 wrong tries cancel it.
+- **Rate limits:** one code a minute and 5 per 15 minutes for an address, and 20 per 15 minutes from one IP address.
+- Replies never say whether an account exists. A turned-off account gets the same reply as everyone else, but no email.
+- **Admins** can approve, reject, turn off and turn back on accounts. Turning an account off signs it out everywhere at once. Requests, approvals, rejections and changes are in the activity log.
+- Email accounts are separate from company sign-in accounts, even with the same address, so an email code can never take over an account that belongs to company sign-in.
+
+Email sign-in needs an SMTP server (`SMTP_HOST`, `SMTP_FROM`; use port 587 with STARTTLS, or 465 with `SMTP_SECURE=true`). With `AUTH_MODE=dev` and no `SMTP_HOST`, codes are printed in the server log for trials. Email codes are only as safe as the mailbox they are sent to. For admins and for sensitive data, prefer company sign-in with multi-factor authentication. With `AUTH_MODE=email`, list your admins in `ADMIN_EMAILS`; otherwise the first organisation address to sign in becomes an admin.
+
 ## Settings
 
 | Variable | Default | Meaning |
@@ -65,13 +87,17 @@ Pick one way to manage roles:
 | `SESSION_SECRET` | (required) | At least 32 random characters. |
 | `SESSION_HOURS` | `12` | How long a sign-in lasts. |
 | `ORG_NAME` | `My organisation` | Shown on the sign-in page. |
-| `AUTH_MODE` | `oidc` | `dev` for a local trial without sign-in. |
+| `AUTH_MODE` | `oidc` | `email` for email codes only (no identity provider); `dev` for a local trial without sign-in. |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | | Your identity provider. Leave the secret empty for public clients (PKCE is always used). |
 | `OIDC_SCOPES` | `openid email profile` | Add `groups` if your provider needs it for the groups claim. |
 | `OIDC_PROVIDER_NAME` | `your company account` | Button text: "Sign in with …". |
 | `OIDC_LOGOUT` | `true` | Also sign out at the identity provider. |
 | `ADMIN_EMAILS`, `ADMIN_GROUPS`, `EDITOR_GROUPS`, `DEFAULT_ROLE`, `FIRST_USER_ADMIN` | | See Roles. |
-| `ALLOWED_EMAIL_DOMAINS` | | Comma-separated. |
+| `ALLOWED_EMAIL_DOMAINS` | | Comma-separated. Also your organisation's addresses for email sign-in. |
+| `EMAIL_SIGNIN` | `off` | `on` adds email codes next to company sign-in. |
+| `PERSONAL_EMAILS` | `off` | `approval`: personal addresses may ask for access; an admin approves each one. |
+| `ORG_EMAIL_APPROVAL` | `false` | `true`: organisation addresses also need approval (with `AUTH_MODE=email`). |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_REQUIRE_TLS` | `587`, `false`, `true` | Mail server for the codes. STARTTLS is required unless `SMTP_REQUIRE_TLS=false`. |
 | `STORAGE_DRIVER` | `local` | `local` (files under `DATA_DIR`, default `/data`) or `s3`. |
 | `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_FORCE_PATH_STYLE`, `S3_SSE`, `S3_PREFIX` | | For AWS S3, MinIO, Cloudflare R2, Wasabi, Google Cloud Storage (interoperability keys) and similar. Leave the keys empty to use the cloud's own identity (e.g. an AWS IAM role). |
 | `GATEWAY_URL`, `GATEWAY_KEY` | | Miyar Gateway for live data sources. |
