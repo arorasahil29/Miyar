@@ -655,95 +655,70 @@ body.exporting .card.sel{border-color:var(--line);box-shadow:var(--shadow)}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* sign-in page: feature showcase | sign-in panel */
 .signin.lp{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(360px,.85fr);place-items:stretch;padding:0;overflow:auto}
-.lp-show{position:relative;overflow:hidden;color:#eef1ff;background:radial-gradient(120% 90% at 0% 0%,#3b4fe0 0%,#1d2475 45%,#0b0e2b 100%);padding:clamp(24px,4vw,56px);display:flex;flex-direction:column;gap:18px;min-height:100vh;min-height:100dvh}
-.lp-show::after{content:"";position:absolute;inset:auto -20% -40% auto;width:70%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(130,146,255,.35),transparent 65%);pointer-events:none}
-.lp-brand{display:flex;align-items:center;gap:10px;font-family:var(--f-head);font-size:20px;font-weight:600}
+.lp-show{position:relative;overflow:hidden;isolation:isolate;color:#eef1ff;background:linear-gradient(135deg,#3346d3,#1d2475 35%,#0b0e2b 70%,#24196b);background-size:220% 220%;animation:lpbg 18s ease-in-out infinite alternate;padding:clamp(24px,4vw,56px);display:flex;flex-direction:column;gap:18px;min-height:100vh;min-height:100dvh}
+@keyframes lpbg{0%{background-position:0% 0%}100%{background-position:100% 100%}}
+.lp-show::before{content:"";position:absolute;inset:-60px;z-index:-1;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:48px 48px;animation:lpgrid 24s linear infinite;mask-image:radial-gradient(ellipse at 30% 40%,#000 20%,transparent 75%)}
+@keyframes lpgrid{to{transform:translate(48px,48px)}}
+.lp-orb{position:absolute;z-index:-1;border-radius:50%;filter:blur(40px);opacity:.55;pointer-events:none}
+.lp-orb.o1{width:340px;height:340px;background:#5b6cff;left:-80px;top:-60px;animation:lpfloat1 16s ease-in-out infinite alternate}
+.lp-orb.o2{width:300px;height:300px;background:#2fd8b4;right:-90px;bottom:10%;opacity:.3;animation:lpfloat2 20s ease-in-out infinite alternate}
+.lp-orb.o3{width:220px;height:220px;background:#b07cff;left:40%;top:45%;opacity:.28;animation:lpfloat3 14s ease-in-out infinite alternate}
+@keyframes lpfloat1{to{transform:translate(120px,90px) scale(1.15)}}
+@keyframes lpfloat2{to{transform:translate(-140px,-80px) scale(.9)}}
+@keyframes lpfloat3{to{transform:translate(-90px,70px) scale(1.2)}}
+.lp-brand{display:flex;align-items:center;gap:10px;font-family:var(--f-head);font-size:20px;font-weight:600;animation:lpup .6s both}
 .lp-brand span[lang]{font-family:var(--f-ui);opacity:.7;font-weight:500}
-.lp-head{font-family:var(--f-head);font-size:clamp(28px,3.4vw,46px);line-height:1.08;margin:clamp(8px,4vh,40px) 0 0;letter-spacing:-.02em;max-width:14ch}
-.lp-head em{font-style:normal;background:linear-gradient(90deg,#9fb0ff,#7ff0d4);-webkit-background-clip:text;background-clip:text;color:transparent}
-.lp-sub{margin:0;max-width:46ch;line-height:1.55;color:#c3c9f2;font-size:15px}
-.lp-stage{position:relative;z-index:1;flex:1;min-height:300px;display:grid;grid-template-columns:minmax(0,1fr);align-items:center;max-width:620px}
-.lp-slide{grid-area:1/1;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;opacity:0;transform:translateY(10px);transition:opacity .45s,transform .45s;pointer-events:none}
-.lp-slide.on{opacity:1;transform:none;pointer-events:auto}
-.lp-slide h3{font-family:var(--f-head);font-size:20px;margin:0;display:flex;align-items:center;gap:10px}
-.lp-slide h3 .n{font:500 12px var(--f-data);color:#9fb0ff;border:1px solid rgba(159,176,255,.4);border-radius:999px;padding:2px 8px}
-.lp-slide p{margin:0;color:#c3c9f2;line-height:1.55;max-width:52ch}
-.lp-slide .why{font-size:12.5px;color:#9aa3d9}
-.lp-demo{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:16px;backdrop-filter:blur(6px);min-height:170px;font-size:13px;color:#e9ecff}
-.lp-nav{position:relative;z-index:1;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.lp-nav button{all:unset;cursor:pointer;font-size:12px;color:#c3c9f2;padding:5px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.16);white-space:nowrap}
-.lp-nav button[aria-selected="true"]{background:#eef1ff;color:#1d2475;border-color:#eef1ff;font-weight:600}
-.lp-nav button:focus-visible{outline:2px solid #9fb0ff;outline-offset:2px}
-.lp-bar{position:relative;z-index:1;height:2px;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden;max-width:620px}
-.lp-bar i{display:block;height:100%;width:0;background:#9fb0ff}
-.lp-bar i.run{animation:lpbar var(--lp-ms,5200ms) linear forwards}
-.lp-show:hover .lp-bar i.run,.lp-show:focus-within .lp-bar i.run{animation-play-state:paused}
-@keyframes lpbar{to{width:100%}}
-.lp-trust{position:relative;z-index:1;list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 16px;font-size:12.5px;color:#c3c9f2}
-.lp-trust li{display:flex;align-items:center;gap:6px}
-.lp-trust li::before{content:"";width:6px;height:6px;border-radius:50%;background:#7ff0d4}
-/* demos */
-.d-chat{display:grid;gap:10px}
-.d-q{justify-self:end;background:#eef1ff;color:#1d2475;border-radius:12px 12px 2px 12px;padding:8px 12px;max-width:85%;white-space:nowrap;overflow:hidden;border-right:2px solid transparent}
-.on .d-q{animation:lptype 1.6s steps(40,end) both}
-@keyframes lptype{from{max-width:0}to{max-width:85%}}
-.d-a{background:rgba(255,255,255,.1);border-radius:12px 12px 12px 2px;padding:10px 12px;opacity:0}
-.on .d-a{animation:lpin .4s 1.8s both}
-.d-bars{display:grid;gap:5px;margin-top:8px}
-.d-bars div{display:grid;grid-template-columns:70px 1fr 54px;gap:8px;align-items:center;font-size:12px}
-.d-bars b{display:block;height:8px;border-radius:4px;background:#9fb0ff;transform-origin:left;transform:scaleX(0)}
-.on .d-bars b{animation:lpgrow .7s 2s both}
-.d-bars b.ly{background:rgba(255,255,255,.3)}
-.d-bars span:last-child{font-family:var(--f-data);text-align:right}
-@keyframes lpgrow{to{transform:scaleX(var(--w,1))}}
-@keyframes lpin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.d-chg{display:grid;gap:8px}
-.d-chg div{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;background:rgba(255,255,255,.06);border-radius:10px;padding:8px 10px;opacity:0}
-.on .d-chg div{animation:lpin .4s both}
-.on .d-chg div:nth-child(2){animation-delay:.25s}.on .d-chg div:nth-child(3){animation-delay:.5s}.on .d-chg div:nth-child(4){animation-delay:.75s}
-.d-chg .up{color:#7ff0d4;font-family:var(--f-data)} .d-chg .dn{color:#ff9d9d;font-family:var(--f-data)}
-.d-chg small{color:#9aa3d9}
-.lp-demo svg{display:block;width:100%;height:auto}
-.d-line{stroke-dasharray:600;stroke-dashoffset:600}
-.on .d-line{animation:lpdraw 1.4s ease-out forwards}
-.on .d-fc{animation:lpdraw 1s 1.3s ease-out forwards}
-.d-band{opacity:0}.on .d-band{animation:lpin .6s 2.1s forwards}
-@keyframes lpdraw{to{stroke-dashoffset:0}}
-.d-wi{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:12px;color:#c3c9f2}
-.d-wi input{flex:1;accent-color:#9fb0ff}
-.d-drill{display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:start}
-.d-card{background:#eef1ff;color:#1d2475;border-radius:10px;padding:10px 12px;position:relative}
-.d-card small{display:block;font-size:11px;color:#4a529a}
-.d-card b{font:600 24px var(--f-head)}
-.d-card::after{content:"";position:absolute;right:10px;bottom:-6px;width:16px;height:16px;border-radius:50%;border:2px solid #7ff0d4;opacity:0}
-.on .d-card::after{animation:lpclick 1s .5s both}
-@keyframes lpclick{0%{opacity:0;transform:scale(.4)}40%{opacity:1}100%{opacity:0;transform:scale(1.8)}}
-.d-tbl{width:100%;border-collapse:collapse;font-size:12px}
-.d-tbl th{font-weight:500;color:#9aa3d9;text-align:left;padding:3px 6px;border-bottom:1px solid rgba(255,255,255,.15)}
-.d-tbl td{padding:4px 6px;border-bottom:1px solid rgba(255,255,255,.07);opacity:0}
-.d-tbl td.r{text-align:right;font-family:var(--f-data)}
-.on .d-tbl tr td{animation:lpin .3s both}
-.on .d-tbl tr:nth-child(1) td{animation-delay:1s}.on .d-tbl tr:nth-child(2) td{animation-delay:1.15s}.on .d-tbl tr:nth-child(3) td{animation-delay:1.3s}.on .d-tbl tr:nth-child(4) td{animation-delay:1.45s}
-.d-model{position:relative}
-.d-model .t{fill:rgba(255,255,255,.1);stroke:rgba(255,255,255,.3)}
-.d-model text{fill:#e9ecff;font:12px var(--f-ui)} .d-model text.h{font-weight:600;fill:#fff}
-.d-model .k{fill:#7ff0d4}
-.d-link{stroke:#7ff0d4;stroke-width:2;fill:none;stroke-dasharray:200;stroke-dashoffset:200}
-.on .d-link{animation:lpdraw 1s .6s forwards}
-.d-time{display:grid;gap:10px}
-.d-pills{display:flex;gap:6px;flex-wrap:wrap}
-.d-pills span{font-size:11.5px;border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:3px 9px;color:#c3c9f2}
-.d-pills span.on1{background:#9fb0ff;color:#0b0e2b;border-color:#9fb0ff}
-.d-kpi{display:flex;align-items:baseline;gap:12px}
-.d-kpi b{font:600 30px var(--f-head)} .d-kpi .up{color:#7ff0d4;font-family:var(--f-data)}
-.d-globe{display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:center}
-.d-orb{width:150px;aspect-ratio:1;border-radius:50%;position:relative;overflow:hidden;background:radial-gradient(circle at 35% 30%,#4a63ff,#1a2170 60%,#0b0e2b);box-shadow:inset -12px -10px 30px rgba(0,0,0,.5),0 0 40px rgba(130,146,255,.35)}
-.d-orb::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 18px,rgba(255,255,255,.09) 18px 19px),repeating-linear-gradient(0deg,transparent 0 18px,rgba(255,255,255,.07) 18px 19px);animation:lpspin 9s linear infinite}
-.d-orb i{position:absolute;width:6px;border-radius:3px 3px 0 0;background:#7ff0d4;bottom:50%;transform-origin:bottom}
-@keyframes lpspin{from{background-position:0 0}to{background-position:190px 0}}
-.d-sec{display:grid;gap:8px}
-.d-sec div{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.06);border-radius:10px;padding:8px 10px}
-.d-sec svg{flex:none;width:18px;height:18px}
+.lp-brand svg rect{transform-box:fill-box;transform-origin:bottom;animation:lpbarup .9s cubic-bezier(.2,.8,.2,1) both}
+.lp-brand svg rect:nth-child(2){animation-delay:.12s}.lp-brand svg rect:nth-child(3){animation-delay:.24s}
+@keyframes lpbarup{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.lp-head{font-family:var(--f-head);font-size:clamp(28px,3.4vw,46px);line-height:1.08;margin:clamp(8px,3vh,32px) 0 0;letter-spacing:-.02em;max-width:16ch}
+.lp-head span{display:inline-block;animation:lpup .7s both}
+.lp-head span:nth-child(2){animation-delay:.12s}
+.lp-head em{font-style:normal;background:linear-gradient(90deg,#9fb0ff,#7ff0d4,#c7a6ff,#9fb0ff);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:lpup .7s .24s both,lpshine 6s linear infinite}
+@keyframes lpshine{to{background-position:300% 0}}
+.lp-sub{margin:0;max-width:48ch;line-height:1.55;color:#c3c9f2;font-size:15px;animation:lpup .7s .32s both}
+@keyframes lpup{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.lp-feats{list-style:none;margin:auto 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:680px}
+.lp-feat{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(6px);transition:background .35s,border-color .35s,transform .35s,box-shadow .35s;animation:lpup .6s calc(.45s + var(--d) * 80ms) both}
+.lp-feat.on{background:rgba(255,255,255,.13);border-color:rgba(159,176,255,.65);transform:translateY(-3px);box-shadow:0 10px 30px rgba(10,14,60,.45),0 0 0 1px rgba(159,176,255,.25)}
+.lp-feat b{display:block;font:600 14px var(--f-head);color:#fff;margin-bottom:2px}
+.lp-feat span{display:block;font-size:12.5px;line-height:1.4;color:#b9c0ee}
+.lp-ic{width:56px;height:56px;border-radius:12px;background:rgba(10,14,50,.45);display:grid;place-items:center;overflow:hidden}
+.lp-ic svg{width:44px;height:44px;overflow:visible}
+.lp-ic *{transform-box:fill-box}
+/* illustrations: shapes only, no figures or names */
+.i-dot{fill:#9fb0ff;transform-origin:center;animation:ibounce 1.2s ease-in-out infinite}
+.i-dot:nth-of-type(2){animation-delay:.15s}.i-dot:nth-of-type(3){animation-delay:.3s}
+@keyframes ibounce{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-4px);opacity:1}}
+.i-bar{fill:#9fb0ff;transform-origin:bottom;animation:igrow 2.4s ease-in-out infinite alternate}
+.i-bar:nth-of-type(2){fill:#7ff0d4;animation-delay:-.8s}.i-bar:nth-of-type(3){fill:#c7a6ff;animation-delay:-1.6s}
+@keyframes igrow{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
+.i-arrow{fill:#7ff0d4;animation:ibob 1.6s ease-in-out infinite}
+@keyframes ibob{50%{transform:translateY(-3px)}}
+.i-draw{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:80;stroke-dashoffset:80;animation:idraw 3.2s ease-in-out infinite}
+.i-draw.late{animation-name:idraw2}
+@keyframes idraw{0%{stroke-dashoffset:80}45%,85%{stroke-dashoffset:0}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes idraw2{0%,35%{stroke-dashoffset:80}75%,85%{stroke-dashoffset:0}100%{stroke-dashoffset:0;opacity:0}}
+.i-band{fill:rgba(127,240,212,.18);animation:ifade 3.2s ease-in-out infinite}
+@keyframes ifade{0%,40%{opacity:0}70%,85%{opacity:1}100%{opacity:0}}
+.i-row{fill:rgba(255,255,255,.35);transform-origin:left;animation:irow 3s ease-out infinite}
+.i-row:nth-of-type(2){animation-delay:.2s}.i-row:nth-of-type(3){animation-delay:.4s}.i-row:nth-of-type(4){animation-delay:.6s}
+@keyframes irow{0%{transform:scaleX(0);opacity:0}25%,85%{transform:scaleX(1);opacity:1}100%{opacity:0}}
+.i-cur{fill:#fff;animation:iclick 3s ease-in-out infinite}
+@keyframes iclick{0%{transform:translate(8px,8px);opacity:0}15%{opacity:1}30%{transform:none}35%{transform:scale(.85)}40%,85%{transform:none;opacity:1}100%{opacity:0}}
+.i-node{fill:#7ff0d4;transform-origin:center;animation:ipulse 1.8s ease-in-out infinite}
+@keyframes ipulse{50%{transform:scale(1.5);opacity:.6}}
+.i-cell{fill:rgba(255,255,255,.18);animation:icell 3.6s linear infinite}
+@keyframes icell{0%,100%{fill:rgba(255,255,255,.18)}8%,20%{fill:#9fb0ff}}
+.i-mer{fill:none;stroke:rgba(255,255,255,.45);stroke-width:1.2;transform-origin:center;animation:ispin 4s linear infinite}
+.i-mer:nth-of-type(2){animation-delay:-1.33s}.i-mer:nth-of-type(3){animation-delay:-2.66s}
+@keyframes ispin{0%{transform:scaleX(1)}50%{transform:scaleX(0)}100%{transform:scaleX(-1)}}
+.i-pin{fill:#7ff0d4;transform-origin:bottom;animation:igrow 2s ease-in-out infinite alternate}
+.i-shield{fill:rgba(159,176,255,.18);stroke:#9fb0ff;stroke-width:2;stroke-linejoin:round}
+.i-shine{fill:rgba(255,255,255,.25);animation:ishine 3s ease-in-out infinite}
+@keyframes ishine{0%{transform:translateX(-30px)}60%,100%{transform:translateX(40px)}}
+.lp-feat:not(.on) .lp-ic{filter:saturate(.7) brightness(.85)}
+.lp-card.lp-enter>*{animation:lpup .55s calc(var(--i,0) * 70ms) both}
 /* sign-in panel */
 .lp-side{background:var(--panel);display:flex;flex-direction:column;justify-content:center;padding:clamp(20px,4vw,56px);gap:14px;min-width:0}
 .lp-card{width:min(400px,100%);margin:0 auto;display:grid;gap:14px}
@@ -791,9 +766,7 @@ body.exporting .card.sel{border-color:var(--line);box-shadow:var(--shadow)}
   .signin.lp{grid-template-columns:minmax(0,1fr);overflow:auto;display:block}
   .lp-show{min-height:0;padding:22px 16px 20px;gap:12px}
   .lp-head{margin-top:6px;font-size:28px;max-width:none}
-  .lp-stage{min-height:0}
-  .lp-slide{gap:10px}
-  .lp-demo{min-height:0}
+  .lp-feats{margin-top:6px}
   .lp-side{padding:22px 16px 28px}
   .lp-show{border-top:1px solid var(--line)}
   .signin.lp{display:flex;flex-direction:column}
@@ -801,10 +774,9 @@ body.exporting .card.sel{border-color:var(--line);box-shadow:var(--shadow)}
   .lp-side{order:-1}
   .lp-mb{display:flex;align-items:center;gap:8px;font:600 17px var(--f-head)}
   .lp-show .lp-brand{display:none}
-  .d-drill,.d-globe{grid-template-columns:minmax(0,1fr)}
-  .d-orb{width:110px;justify-self:center}
 }
-@media (prefers-reduced-motion:reduce){.lp *{animation:none!important;transition:none!important}.lp .d-q,.lp .d-a,.lp .d-chg div,.lp .d-tbl td,.lp .d-band{opacity:1;max-width:none}.lp .d-bars b{transform:scaleX(var(--w,1))}.lp .d-line,.lp .d-link{stroke-dashoffset:0}}
+@media (max-width:560px){ .lp-feats{grid-template-columns:minmax(0,1fr)} .lp-feat{padding:10px 12px} }
+@media (prefers-reduced-motion:reduce){.lp *,.lp *::before{animation:none!important;transition:none!important}.lp .i-draw{stroke-dashoffset:0}}
 .role{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;font-weight:600;border-radius:4px;padding:1px 6px;background:var(--raise);border:1px solid var(--line);color:var(--ink2)}
 body.readonly #btnAdd,body.readonly #btnAuto,body.readonly #buildPane,body.readonly #btnBuild,body.readonly .tab-add,body.readonly .tab-x,body.readonly #dsRefresh,
 body.readonly .card-h [data-act="dup"],body.readonly .card-h [data-act="del"],body.readonly .resize,body.readonly #newCalc,
@@ -7067,28 +7039,22 @@ $('#syncState').onclick = () => { if (SRV.conflict) showConflict(); else if ($('
 /* Feature showcase on one side, sign-in on the other. On Miyar server it signs in for real: company single sign-on (OpenID Connect)
    and, when the administrator turns it on, one-time codes sent by email (no passwords). Without a server it opens as a preview. */
 const LP_SLIDES = [
-  {k: 'Ask Sahil', h: 'Ask in plain words', p: 'Type a question and Sahil answers with the figure, a chart and the reasoning. It runs inside the page: your data is not sent to an AI service.',
-    d: `<div class="d-chat"><div class="d-q">Year to date revenue vs last year by region</div><div class="d-a"><b>Revenue YTD is AED 48.2M, up 8.4% on last year.</b> Dubai led the growth.
-      <div class="d-bars">${[['Dubai', 1, 0.82, '+14%'], ['Abu Dhabi', .78, .74, '+5%'], ['Sharjah', .52, .55, '−3%']].map(([n, a, b, c]) => `<div><span>${n}</span><span style="display:grid;gap:2px"><b style="--w:${a}"></b><b class="ly" style="--w:${b}"></b></span><span>${c}</span></div>`).join('')}</div></div></div>`},
-  {k: 'What changed', h: 'What changed since last time', p: 'Open a report and see what moved since your last visit or any date you pick, ranked by impact, not a list of every number.',
-    d: `<div class="d-chg"><div><span class="up">▲ 18%</span><span>Overtime hours, Operations</span><small>since 3 Nov</small></div><div><span class="dn">▼ 6.2%</span><span>Attendance rate, Sharjah</span><small>since 3 Nov</small></div><div><span class="up">▲ 3</span><span>New joiners in Finance</span><small>since 3 Nov</small></div><div><span>●</span><span>Leave days back to normal in Dubai</span><small>no change</small></div></div>`},
-  {k: 'Forecast', h: 'Forecast and what-if', p: 'See where each measure is heading with a confidence band, then ask "what if two people take extra leave?" and watch every visual react.',
-    d: `<svg viewBox="0 0 320 120" aria-hidden="true"><path class="d-band" d="M200 52 L240 40 L280 30 L316 18 L316 62 L280 66 L240 70 L200 64 Z" fill="rgba(159,176,255,.22)"/><path class="d-line" d="M4 92 L40 84 L76 88 L112 70 L148 74 L184 60 L200 58" stroke="#eef1ff" stroke-width="2.5" fill="none"/><path class="d-line d-fc" d="M200 58 L240 55 L280 48 L316 40" stroke="#7ff0d4" stroke-width="2.5" stroke-dasharray="6 5" fill="none" style="stroke-dasharray:600"/><line x1="200" y1="8" x2="200" y2="112" stroke="rgba(255,255,255,.25)" stroke-dasharray="3 3"/><text x="206" y="16" fill="#9aa3d9" font-size="10">forecast</text></svg>
-      <div class="d-wi"><span>Extra leave days</span><input type="range" min="0" max="10" value="3" aria-label="Extra leave days (demo)" tabindex="-1"><b class="lp-wiv">3</b></div>`},
-  {k: 'Detail', h: 'Click any number for the detail', p: 'Every card, bar and cell opens a detailed report as a table, with its own play timeline and a spoken briefing.',
-    d: `<div class="d-drill"><div class="d-card"><small>Leave days · Q3</small><b>412</b></div><table class="d-tbl"><thead><tr><th>Employee</th><th>Team</th><th style="text-align:right">Days</th></tr></thead><tbody>
-      ${[['Omar Haddad', 'Operations', 38], ['Layla Nasser', 'Finance', 31], ['Rahul Menon', 'Sales', 29], ['Fatima Al Zaabi', 'HR', 27]].map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td class="r">${r[2]}</td></tr>`).join('')}</tbody></table></div>`},
-  {k: 'Model', h: 'A semantic model, built for you', p: 'Import a workbook with several sheets and Miyar links them, finds dates, measures and hierarchies, and shows the model you can edit.',
-    d: `<svg class="d-model" viewBox="0 0 320 130" aria-hidden="true"><rect class="t" x="6" y="10" width="120" height="110" rx="8"/><text class="h" x="16" y="30">Attendance</text><text x="16" y="52">Date</text><text x="16" y="72" class="k">Employee ID</text><text x="16" y="92">Hours</text><text x="16" y="110">Leave days</text>
-      <rect class="t" x="194" y="22" width="120" height="90" rx="8"/><text class="h" x="204" y="42">Employees</text><text x="204" y="64" class="k">Employee ID</text><text x="204" y="84">Team</text><text x="204" y="102">City</text>
-      <path class="d-link" d="M126 68 C160 68 160 60 194 60"/><circle cx="126" cy="68" r="3" fill="#7ff0d4"/><circle cx="194" cy="60" r="3" fill="#7ff0d4"/></svg>`},
-  {k: 'Time', h: 'Time intelligence, no formulas', p: 'Year to date, same period last year, rolling 12 months and running totals are one click on any value, with a date range and compare-to for the whole report.',
-    d: `<div class="d-time"><div class="d-pills"><span>Last 30 days</span><span>This quarter</span><span class="on1">Year to date</span><span>Last 12 months</span></div><div class="d-kpi"><b>AED 48.2M</b><span class="up">▲ 8.4% vs last year</span></div>
-      <svg viewBox="0 0 320 60" aria-hidden="true">${Array.from({length: 11}, (_, i) => { const a = 18 + ((i * 37) % 23), b = a * (0.86 + ((i * 13) % 9) / 60); return `<rect x="${6 + i * 28}" y="${58 - b}" width="10" height="${b}" rx="2" fill="rgba(255,255,255,.3)"/><rect x="${17 + i * 28}" y="${58 - a}" width="10" height="${a}" rx="2" fill="#9fb0ff"/>`; }).join('')}</svg></div>`},
-  {k: 'Maps & 3D', h: 'Maps, a 3D globe and play-through', p: 'Put figures on a map of the UAE or the world, spin them on a 3D globe, and press play to watch the months go by.',
-    d: `<div class="d-globe"><div class="d-orb">${[[38, 30], [52, 44], [62, 24], [70, 36], [44, 18]].map(([l, h], i) => `<i style="left:${l}%;height:${h}px;transform:rotate(${(i - 2) * 9}deg);opacity:${.6 + i * .08}"></i>`).join('')}</div><div class="d-chg"><div><span>Dubai</span><span></span><small>9 staff</small></div><div><span>Abu Dhabi</span><span></span><small>5 staff</small></div><div><span>Sharjah</span><span></span><small>4 staff</small></div></div></div>`},
-  {k: 'Private', h: 'Private by design', p: 'Files are read in your browser and never uploaded unless you use your organisation\'s Miyar server. The secured build contacts no other site at all.',
-    d: `<div class="d-sec">${[['Files stay on this device', 'M12 2l8 4v6c0 5-3.5 8.7-8 10-4.5-1.3-8-5-8-10V6z'], ['0 requests to other sites in the secured build', 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4'], ['Roles, audit log and single sign-on on the server', 'M4 6h16M4 12h16M4 18h10'], ['Arabic and English, right to left', 'M4 5h10M9 5v14M14 12h6M17 9v10']].map(([t, d]) => `<div><svg viewBox="0 0 24 24" fill="none" stroke="#7ff0d4" stroke-width="2" stroke-linejoin="round"><path d="${d}"/></svg><span>${t}</span></div>`).join('')}</div>`},
+  {h: 'Ask Sahil', p: 'Ask questions in plain words and get the answer with a chart.',
+    d: '<path d="M6 10a6 6 0 0 1 6-6h20a6 6 0 0 1 6 6v12a6 6 0 0 1-6 6H18l-8 7v-7h0a6 6 0 0 1-4-6z" fill="rgba(159,176,255,.2)" stroke="#9fb0ff" stroke-width="2" stroke-linejoin="round"/><circle class="i-dot" cx="15" cy="16" r="2.6"/><circle class="i-dot" cx="22" cy="16" r="2.6"/><circle class="i-dot" cx="29" cy="16" r="2.6"/>'},
+  {h: 'What changed', p: 'See what moved since your last visit, ranked by impact.',
+    d: '<rect class="i-bar" x="6" y="12" width="8" height="28" rx="2"/><rect class="i-bar" x="18" y="12" width="8" height="28" rx="2"/><rect class="i-bar" x="30" y="12" width="8" height="28" rx="2"/><path class="i-arrow" d="M36 4l5 6h-3.5v5h-3v-5H31z"/>'},
+  {h: 'Forecast & what-if', p: 'Project ahead and test scenarios before they happen.',
+    d: '<path class="i-band" d="M24 20L32 14L42 8L42 24L32 26L24 24Z"/><path class="i-draw" d="M3 36L10 30L16 33L24 22" stroke="#eef1ff" stroke-width="2.5"/><path class="i-draw late" d="M24 22L32 20L42 15" stroke="#7ff0d4" stroke-width="2.5" stroke-dasharray="4 3" style="stroke-dasharray:80"/>'},
+  {h: 'Click for detail', p: 'Any number opens the rows behind it, as a table.',
+    d: '<rect x="3" y="4" width="16" height="12" rx="3" fill="#eef1ff"/><rect class="i-row" x="3" y="21" width="38" height="3.5" rx="1.5"/><rect class="i-row" x="3" y="27" width="38" height="3.5" rx="1.5"/><rect class="i-row" x="3" y="33" width="38" height="3.5" rx="1.5"/><rect class="i-row" x="3" y="39" width="38" height="3.5" rx="1.5"/><path class="i-cur" d="M14 10l0 11 3-3 2.5 5 2-1-2.5-5h4z"/>'},
+  {h: 'Semantic model', p: 'Sheets linked, measures and hierarchies found for you.',
+    d: '<rect x="2" y="6" width="15" height="32" rx="3" fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.45)"/><rect x="27" y="12" width="15" height="24" rx="3" fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.45)"/><path class="i-draw" d="M17 22C22 22 22 24 27 24" stroke="#7ff0d4" stroke-width="2"/><circle class="i-node" cx="17" cy="22" r="2.2"/><circle class="i-node" cx="27" cy="24" r="2.2" style="animation-delay:.9s"/>'},
+  {h: 'Time intelligence', p: 'Year to date, last year and rolling periods in one click.',
+    d: '<rect x="3" y="6" width="38" height="34" rx="4" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.5"/><path d="M3 14h38" stroke="rgba(255,255,255,.45)" stroke-width="1.5"/>' + [0, 1, 2].flatMap(r => [0, 1, 2, 3].map(c => `<rect class="i-cell" x="${7 + c * 8.5}" y="${18 + r * 7}" width="6" height="5" rx="1" style="animation-delay:${(r * 4 + c) * 0.3}s"/>`)).join('')},
+  {h: 'Maps & 3D globe', p: 'Place results on a map, spin a globe, play through time.',
+    d: '<circle cx="22" cy="22" r="18" fill="rgba(91,108,255,.35)" stroke="#9fb0ff" stroke-width="1.5"/><ellipse class="i-mer" cx="22" cy="22" rx="18" ry="18"/><ellipse class="i-mer" cx="22" cy="22" rx="18" ry="18"/><ellipse class="i-mer" cx="22" cy="22" rx="18" ry="18"/><path d="M4 22h36M8 13h28M8 31h28" stroke="rgba(255,255,255,.3)" stroke-width="1"/><rect class="i-pin" x="25" y="8" width="3" height="12" rx="1.5"/>'},
+  {h: 'Private by design', p: 'Files stay in your browser. The secured build calls no other site.',
+    d: '<clipPath id="lpShieldClip"><path d="M22 3l16 6v11c0 10-7 17-16 21C13 37 6 30 6 20V9z"/></clipPath><path class="i-shield" d="M22 3l16 6v11c0 10-7 17-16 21C13 37 6 30 6 20V9z"/><g clip-path="url(#lpShieldClip)"><rect class="i-shine" x="0" y="0" width="8" height="44" transform="skewX(-20)"/></g><path class="i-draw" d="M15 21l5 5 9-10" stroke="#7ff0d4" stroke-width="3"/>'},
 ];
 const PERSONAL_DOMAINS = ['gmail.com', 'googlemail.com', 'outlook.com', 'hotmail.com', 'live.com', 'msn.com', 'yahoo.com', 'icloud.com', 'me.com', 'proton.me', 'protonmail.com', 'aol.com', 'gmx.com', 'zoho.com', 'yandex.com', 'mail.com'];
 const LP = {i: 0, t: null, preview: null, step: 'start', tab: 'in', email: '', name: '', kind: 'org', resendAt: 0};
@@ -7113,36 +7079,30 @@ function showSignIn(reason, preview){
   LP.step = 'start'; LP.reason = reason;
   const logo = `<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="12" width="5" height="10" rx="1.5" fill="#7ff0d4"/><rect x="9.5" y="6" width="5" height="16" rx="1.5" fill="#9fb0ff"/><rect x="17" y="2" width="5" height="20" rx="1.5" fill="#eef1ff"/></svg>`;
   document.body.insertAdjacentHTML('beforeend', `<div class="signin lp" id="signin" role="dialog" aria-modal="true" aria-labelledby="lpTitle">
-    <section class="lp-show" aria-label="What Miyar does">
+    <section class="lp-show" aria-label="What Miyar does"><i class="lp-orb o1"></i><i class="lp-orb o2"></i><i class="lp-orb o3"></i>
       <div class="lp-brand">${logo}<span>Miyar</span><span lang="ar" dir="rtl">معيار</span></div>
-      <h2 class="lp-head">Every number, <em>explained.</em></h2>
-      <p class="lp-sub">Dashboards that tell you what changed, why it changed and what happens next, from an Excel file in seconds.</p>
-      <div class="lp-stage" aria-live="polite">${LP_SLIDES.map((s, i) => `<article class="lp-slide" id="lps${i}" role="tabpanel" aria-label="${esc(s.h)}" ${i ? 'aria-hidden="true"' : ''}><h3><span class="n">${String(i + 1).padStart(2, '0')}</span>${esc(s.h)}</h3><p>${esc(s.p)}</p><div class="lp-demo">${s.d}</div></article>`).join('')}</div>
-      <div class="lp-bar" aria-hidden="true"><i></i></div>
-      <div class="lp-nav" role="tablist" aria-label="Features">${LP_SLIDES.map((s, i) => `<button type="button" role="tab" aria-controls="lps${i}" aria-selected="${!i}" tabindex="${i ? -1 : 0}" data-i="${i}">${esc(s.k)}</button>`).join('')}</div>
-      <ul class="lp-trust"><li>No data leaves your browser without a server</li><li>Arabic and English</li><li>Open source, MIT</li></ul>
+      <h2 class="lp-head"><span>Every number,</span> <span><em>explained.</em></span></h2>
+      <p class="lp-sub">Business intelligence that tells you what changed, why it changed and what happens next.</p>
+      <ul class="lp-feats">${LP_SLIDES.map((f, i) => `<li class="lp-feat" style="--d:${i}"><div class="lp-ic" aria-hidden="true"><svg viewBox="0 0 44 44">${f.d}</svg></div><div><b>${esc(f.h)}</b><span>${esc(f.p)}</span></div></li>`).join('')}</ul>
     </section>
     <section class="lp-side"><div id="lpPv"></div><div class="lp-card" id="lpCard"></div></section></div>`);
-  $$('#signin .lp-nav button').forEach(b => {
-    b.onclick = () => lpGo(+b.dataset.i, true);
-    b.onkeydown = e => { const d = {ArrowRight: 1, ArrowLeft: -1, ArrowDown: 1, ArrowUp: -1}[e.key]; if (d){ e.preventDefault(); lpGo((LP.i + d + LP_SLIDES.length) % LP_SLIDES.length, true); $(`#signin .lp-nav [data-i="${LP.i}"]`).focus(); } };
+  $$('#signin .lp-feat').forEach((li, i) => {
+    li.onmouseenter = () => { LP.hover = true; lpGo(i); };
+    li.onmouseleave = () => { LP.hover = false; };
   });
-  const wi = $('#signin .d-wi input');
-  if (wi){ wi.tabIndex = 0; wi.oninput = () => { $('#signin .lp-wiv').textContent = wi.value; const k = 1 + wi.value / 12; $('#signin .d-fc').setAttribute('d', `M200 58 L240 ${55 + 4 * (k - 1) * 8} L280 ${48 + 7 * (k - 1) * 8} L316 ${40 + 10 * (k - 1) * 8}`); }; }
   lpGo(0);
   lpPreviewBar(); lpRender();
+  LP.started = false;
+  const card = $('#lpCard'); [...card.children].forEach((c, i) => c.style.setProperty('--i', i)); card.classList.add('lp-enter'); setTimeout(() => card.classList.remove('lp-enter'), 1600);
   setTimeout(() => ($('#lpCard input:not([type=radio])') || $('#lpCard .btn'))?.focus(), 50);
 }
-function lpGo(i, user){
+function lpGo(i){
+  // a spotlight moves from feature to feature; it waits while the pointer is over one
   LP.i = i; clearTimeout(LP.t);
-  $$('#signin .lp-slide').forEach((s, j) => { s.classList.toggle('on', j === i); s.setAttribute('aria-hidden', j === i ? 'false' : 'true'); });
-  $$('#signin .lp-nav button').forEach((b, j) => { b.setAttribute('aria-selected', j === i); b.tabIndex = j === i ? 0 : -1; });
-  const bar = $('#signin .lp-bar i'); if (!bar) return;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  bar.classList.remove('run'); void bar.offsetWidth;
-  if (reduce || (user && LP.stop)) return;
-  if (user) LP.stop = true;   // after the person picks a feature, stop moving on by itself
-  else { bar.classList.add('run'); bar.onanimationend = () => { if ($('#signin')) lpGo((LP.i + 1) % LP_SLIDES.length); }; }
+  $$('#signin .lp-feat').forEach((li, j) => li.classList.toggle('on', j === i));
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  LP.t = setTimeout(function next(){ if (!$('#signin')) return; if (LP.hover){ LP.t = setTimeout(next, 1000); return; } lpGo((LP.i + 1) % LP_SLIDES.length); }, i === 0 && !LP.started ? 1800 : 2600);
+  LP.started = true;
 }
 function lpPreviewBar(){
   const el = $('#lpPv'); if (!el) return;
