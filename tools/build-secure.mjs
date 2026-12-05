@@ -79,7 +79,7 @@ html = html.replace('<title>Miyar</title>', `<title>Miyar</title>\n<meta name="m
 
 // 4. Content-Security-Policy: only this origin; inline code allowed only by exact hash
 const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
-if (inline.length !== 1) throw new Error('Expected exactly one inline script, found ' + inline.length);
+if (inline.length < 1) throw new Error('No inline script found');   // the app, and the Arqo engine before it
 const scriptHashes = inline.map(code => `'sha256-${sha('sha256', Buffer.from(code, 'utf8'))}'`);
 const csp = [
   "default-src 'none'",

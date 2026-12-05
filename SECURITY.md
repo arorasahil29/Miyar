@@ -1,6 +1,6 @@
 # Miyar security summary
 
-For IT security and compliance review. Version **1.11.0** (git tag `v1.11.0`; 1.0.0 is commit 317134e).
+For IT security and compliance review. Version **1.12.0** (git tag `v1.12.0`; 1.0.0 is commit 317134e).
 
 ## What to deploy
 
@@ -32,12 +32,12 @@ form-action 'self'; object-src 'none'
 ```
 
 - `connect-src 'self'`: the page cannot send data to any other site, even if its code were changed to try.
-- Inline code runs only if it matches the exact hash in the policy.
+- Inline code runs only if it matches the exact hash in the policy. There are two inline scripts, each with its own hash: the Arqo engine and the app.
 - `'unsafe-eval'` is needed for calculated fields (for example `[Revenue] - [Cost]`). Before a formula is compiled, the app checks it against an allow-list of field names, numbers, operators and a fixed set of functions. Anything else is rejected.
 - `'unsafe-inline'` applies to styles only. The chart and PDF-export libraries need it to position elements.
 - The policy is set in the page itself. Miyar server also sends it as an HTTP header, adding `frame-ancestors 'self'` (blocks embedding in other sites) and `Referrer-Policy: no-referrer`. If you host `secure/` on another web server, add the same header there, because `frame-ancestors` only works as a header.
 
-Tested by loading the secured build with every request to another site blocked. Excel and PDF import, charts, calculated fields, PDF and Excel export and Ask Sahil all worked. There were no outside requests and no policy violations, and a deliberate request to another site was refused.
+Tested by loading the secured build with every request to another site blocked. Excel and PDF import, charts, calculated fields, PDF and Excel export and Ask Sahil all worked. There were no outside requests and no policy violations, and a deliberate request to another site was refused. The Arqo panel was tested the same way, on the open dataset and on an Excel file: no outside requests. In the secured build the panel has no WhatsApp buttons (messages can only be copied); **Open Arqo** is an ordinary link that the person chooses to follow, and the page sends nothing with it.
 
 ## Presentation narration
 
@@ -74,6 +74,7 @@ All are pinned in `tools/package.json`. Licence texts are in `secure/vendor/lice
 | html2canvas | 1.4.1 | MIT | PDF export |
 | IBM Plex Sans, Sans Arabic, Mono; Space Grotesk | Fontsource 5.x | OFL-1.1 | fonts |
 | ECharts GL | 2.0.9 | BSD-3-Clause | 3D globe and 3D map (loaded only when used) |
+| Arqo engine (`ArqoEngine`) | 1.0.0 | same owner as Miyar; the Arqo repository has no licence file yet | the Arqo panel: Arqo's report engine, embedded in the page (no outside requests) |
 | World map outlines (Natural Earth 1:110m; 1:50m for the Gulf region; simplified) | world-atlas 2.0.2 | data public domain; package ISC | Map visual (embedded in the page) |
 
 Miyar itself is MIT-licensed.
@@ -87,12 +88,12 @@ cd secure && sha256sum -c SHA256SUMS
 Every line should end in `OK`. `build.json` records the version, the source commit, the security policy, each library's integrity hash, and the size and SHA-256 of every file. To reproduce the build from source:
 
 ```bash
-git checkout v1.11.0 && cd tools && npm ci && npm run build:secure
+git checkout v1.12.0 && cd tools && npm ci && npm run build:secure
 ```
 
 ## Versions
 
-- Releases are git tags (`v1.0.0`, `v1.1.0`, `v1.2.0`, `v1.3.0`, `v1.3.1`, `v1.3.2`, `v1.4.0`, `v1.4.1`, `v1.5.0`, `v1.5.1`, `v1.6.0`, `v1.6.1`, `v1.6.2`, `v1.7.0`, `v1.8.0`, `v1.9.0`, `v1.9.1`, `v1.10.0`, `v1.11.0`, …).
-- The version shows in the **Report** dialog and on the logo tooltip ("Miyar 1.11.0 · secured build").
+- Releases are git tags (`v1.0.0`, `v1.1.0`, `v1.2.0`, `v1.3.0`, `v1.3.1`, `v1.3.2`, `v1.4.0`, `v1.4.1`, `v1.5.0`, `v1.5.1`, `v1.6.0`, `v1.6.1`, `v1.6.2`, `v1.7.0`, `v1.8.0`, `v1.9.0`, `v1.9.1`, `v1.10.0`, `v1.11.0`, `v1.12.0`, …).
+- The version shows in the **Report** dialog and on the logo tooltip ("Miyar 1.12.0 · secured build").
 - Approve a specific tag and its `SHA256SUMS`. A new version needs a new review.
 - Report security issues privately to the repository owner, not as public issues.
