@@ -1,6 +1,6 @@
 # Miyar security summary
 
-For IT security and compliance review. Version **1.12.0** (git tag `v1.12.0`; 1.0.0 is commit 317134e).
+For IT security and compliance review. Version **1.13.0** (git tag `v1.13.0`; 1.0.0 is commit 317134e).
 
 ## What to deploy
 
@@ -37,7 +37,9 @@ form-action 'self'; object-src 'none'
 - `'unsafe-inline'` applies to styles only. The chart and PDF-export libraries need it to position elements.
 - The policy is set in the page itself. Miyar server also sends it as an HTTP header, adding `frame-ancestors 'self'` (blocks embedding in other sites) and `Referrer-Policy: no-referrer`. If you host `secure/` on another web server, add the same header there, because `frame-ancestors` only works as a header.
 
-Tested by loading the secured build with every request to another site blocked. Excel and PDF import, charts, calculated fields, PDF and Excel export and Ask Sahil all worked. There were no outside requests and no policy violations, and a deliberate request to another site was refused. The Arqo panel was tested the same way, on the open dataset and on an Excel file: no outside requests. In the secured build the panel has no WhatsApp buttons (messages can only be copied); **Open Arqo** is an ordinary link that the person chooses to follow, and the page sends nothing with it.
+Tested by loading the secured build with every request to another site blocked. Excel and PDF import, charts, calculated fields, PDF and Excel export and Ask Sahil all worked. There were no outside requests and no policy violations, and a deliberate request to another site was refused. The Arqo panel was tested the same way, on the open dataset and on an Excel file: no outside requests. In the secured build the panel has no WhatsApp buttons (messages can only be copied); **Open Arqo** is an ordinary link that the person chooses to follow, and the page sends nothing with it. **Open this report in Arqo** saves a CSV file in the secured build (like Excel export) and opens nothing.
+
+**Open this report in Arqo (standard build).** When a person clicks it, Miyar opens Arqo's web page in a new tab and waits for that page to announce itself (`postMessage`). Miyar sends the report's rows, as a CSV file, only to the window it opened itself, and only once. Arqo accepts a file only from the window that opened it. The data goes browser to browser on the person's device: no server receives it. If Arqo does not answer within 15 seconds, Miyar saves the file instead. On a phone, the operating system's share sheet is used and the person chooses the app.
 
 ## Presentation narration
 
@@ -88,12 +90,12 @@ cd secure && sha256sum -c SHA256SUMS
 Every line should end in `OK`. `build.json` records the version, the source commit, the security policy, each library's integrity hash, and the size and SHA-256 of every file. To reproduce the build from source:
 
 ```bash
-git checkout v1.12.0 && cd tools && npm ci && npm run build:secure
+git checkout v1.13.0 && cd tools && npm ci && npm run build:secure
 ```
 
 ## Versions
 
-- Releases are git tags (`v1.0.0`, `v1.1.0`, `v1.2.0`, `v1.3.0`, `v1.3.1`, `v1.3.2`, `v1.4.0`, `v1.4.1`, `v1.5.0`, `v1.5.1`, `v1.6.0`, `v1.6.1`, `v1.6.2`, `v1.7.0`, `v1.8.0`, `v1.9.0`, `v1.9.1`, `v1.10.0`, `v1.11.0`, `v1.12.0`, …).
-- The version shows in the **Report** dialog and on the logo tooltip ("Miyar 1.12.0 · secured build").
+- Releases are git tags (`v1.0.0`, `v1.1.0`, `v1.2.0`, `v1.3.0`, `v1.3.1`, `v1.3.2`, `v1.4.0`, `v1.4.1`, `v1.5.0`, `v1.5.1`, `v1.6.0`, `v1.6.1`, `v1.6.2`, `v1.7.0`, `v1.8.0`, `v1.9.0`, `v1.9.1`, `v1.10.0`, `v1.11.0`, `v1.12.0`, `v1.13.0`, …).
+- The version shows in the **Report** dialog and on the logo tooltip ("Miyar 1.13.0 · secured build").
 - Approve a specific tag and its `SHA256SUMS`. A new version needs a new review.
 - Report security issues privately to the repository owner, not as public issues.
