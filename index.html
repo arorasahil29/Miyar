@@ -381,6 +381,7 @@ body.exporting .det-wrap{max-height:none}
 .aq-btn.sm{padding:5px 10px;font-size:12px;border-radius:8px}
 .aq-hnote{margin:8px 0 0;color:#3cf0a0;font-size:12.5px;line-height:1.45}
 .aq-hnote:empty{display:none}
+.aq-link{border:0;background:none;padding:0;color:#38e1ff;font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
 .aq-note{margin:14px 0 0;color:#8d9dba;font:12px/1.5 var(--f-data)}
 .aq-note i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#3cf0a0;box-shadow:0 0 8px #3cf0a0;margin-right:7px;vertical-align:1px}
 
@@ -1057,7 +1058,7 @@ const store = {
 
 /* Version and build. The secured build (tools/build-secure.mjs) marks itself with a meta tag named miyar-build, content "secure",
    serves every library and font from its own folder, and lists their SHA-384 hashes in #miyar-integrity. */
-const MIYAR_VERSION = '1.13.0';
+const MIYAR_VERSION = '1.13.1';
 const SECURE = document.querySelector('meta[name="miyar-build"]')?.content === 'secure';
 const INTEGRITY = (() => { try { return JSON.parse(document.getElementById('miyar-integrity')?.textContent || '{}'); } catch { return {}; } })();
 const BUILD_LABEL = `Miyar ${MIYAR_VERSION}${SECURE ? ' · secured build' : ''}`;
@@ -5208,43 +5209,73 @@ async function arqoFile(f){
     arqoShow(r, `Arqo read <b>${esc(f.name)}</b> in this browser. The file was not uploaded or added to Miyar.`);
   } catch (e){ arqoShow(null, 'Arqo could not read ' + esc(f.name) + ': ' + esc(e.message || String(e))); }
 }
-/* Open this report in Arqo: Arqo stays its own app; it gets the report's rows as a CSV file.
-   Phone: the share sheet (the Arqo app accepts CSV). Computer: Arqo's web page opens and the file goes to it browser to
-   browser, with nothing uploaded. Secured build, or no answer: the file is saved for the user to open in Arqo. */
-const ARQO_HAND = {pop: null, blob: null, name: '', t: 0};
+/* Open this report in Arqo: Arqo stays its own app; it gets the report's rows (selections applied).
+   Phone: the share sheet hands a CSV file to the Arqo app. Computer: the report is copied as a table and Arqo's web page
+   opens; the person pastes it (Paste a table, Ctrl+V). Where the two tabs stay connected, Arqo receives it directly.
+   Secured build: copied, nothing opened. Always offered: save it as a file. Nothing is uploaded on any path. */
+const ARQO_HAND = {pop: null, blob: null, name: ''};
 function arqoCsv(x){
   const q = v => { if (v == null) return ''; const s = String(v); return /[",\r\n]/.test(s) || /^\s|\s$/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   return [x.cols.map(q).join(','), ...x.rows.map(r => x.cols.map(c => q(r[c])).join(','))].join('\r\n');
 }
 function arqoNote(t){ const n = $('#aqHNote'); if (n) n.textContent = t; }
+function arqoTsv(x){
+  // what spreadsheets put on the clipboard: tab-separated rows; Arqo reads the one-cell first line as the report's name
+  const c = v => v == null ? '' : String(v).replace(/[\t\r\n]+/g, ' ');
+  return [x.name.replace(/[\t\r\n,;]+/g, ' ').trim() || 'Miyar report', x.cols.map(c).join('\t'), ...x.rows.map(r => x.cols.map(k => c(r[k])).join('\t'))].join('\n');
+}
+function arqoCopy(text){
+  // runs inside the click: the copy command works in framed pages where the clipboard API may be refused
+  let ok = false; const back = document.activeElement;
+  const ta = document.createElement('textarea'); ta.value = text; ta.readOnly = true;
+  ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0';
+  ($('#arqo') || document.body).append(ta); ta.select();
+  try { ok = document.execCommand('copy'); } catch {}
+  ta.remove(); back?.focus?.();
+  if (!ok) navigator.clipboard?.writeText(text).then(() => arqoNote(AQ.copiedNote || ''), () => {});
+  return ok;
+}
+function arqoNote(t, save){
+  const n = $('#aqHNote'); if (!n) return;
+  n.textContent = t;
+  if (save){ const b = document.createElement('button'); b.type = 'button'; b.className = 'aq-link'; b.textContent = 'Save it as a file instead'; b.onclick = save; n.append(' ', b); }
+}
 async function arqoHandoff(){
   const x = arqoData(); if (!x || !x.rows.length){ toast('Bring in some data first.'); return; }
   const name = (x.name.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Miyar report') + '.csv';
-  const blob = new Blob([arqoCsv(x)], {type: 'text/csv'});
-  if (blob.size > 25 * 1024 * 1024){ arqoNote('This report is over 25 MB as a file. Select fewer rows first, then try again.'); return; }
-  const rowsTxt = `${x.rows.length.toLocaleString()} rows${x.filtered ? ' (your selections applied)' : ''}`;
-  let file = null; try { file = new File([blob], name, {type: 'text/csv'}); } catch {}
-  if (file && matchMedia('(pointer: coarse)').matches && navigator.canShare?.({files: [file]})){
-    try { await navigator.share({files: [file], title: name}); arqoNote(`Choose Arqo in the share sheet to open ${name}.`); return; }
-    catch (e){ if (e?.name === 'AbortError') return; }
+  const rowsTxt = `${x.rows.length.toLocaleString()} rows${x.filtered ? ', your selections applied' : ''}`;
+  const csv = () => new Blob([arqoCsv(x)], {type: 'text/csv'});
+  const save = async () => { await saveFile(name, csv()); arqoNote(`Saved ${name}. In Arqo, choose Upload a sheet, or drop the file on it.`); };
+  // phone: the share sheet hands a file to the Arqo app
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare){
+    let file = null; try { file = new File([csv()], name, {type: 'text/csv'}); } catch {}
+    if (file && navigator.canShare({files: [file]})){
+      try { await navigator.share({files: [file], title: name}); arqoNote(`Choose Arqo in the share sheet to open ${name}.`); return; }
+      catch (e){ if (e?.name === 'AbortError') return; }
+    }
   }
-  const save = async why => { await saveFile(name, blob); arqoNote(`${why}Saved ${name} (${rowsTxt}). Open Arqo and drop the file on it.`); };
-  if (SECURE) return save('The secured build does not send data to other sites. ');
-  clearTimeout(ARQO_HAND.t);
-  let pop = null; try { pop = window.open(ARQO_URL, '_blank'); } catch {}
-  if (!pop) return save('The browser did not open Arqo. ');
-  Object.assign(ARQO_HAND, {pop, blob, name});
-  arqoNote(`Opening Arqo with ${name} (${rowsTxt})…`);
-  ARQO_HAND.t = setTimeout(() => { if (ARQO_HAND.pop !== pop) return; ARQO_HAND.pop = null; save('Arqo opened but did not answer. '); }, 15000);
+  const tsv = arqoTsv(x);
+  if (tsv.length > 10 * 1024 * 1024){ arqoNote('This report is too large to copy.', save); return save(); }
+  const copied = arqoCopy(tsv);
+  AQ.copiedNote = `Copied the report (${rowsTxt}). In Arqo, click Paste a table, then press Ctrl+V (⌘V on a Mac).`;
+  if (!SECURE){
+    // Arqo opens in a new tab. Where the browser keeps the two tabs connected (Miyar and Arqo hosted by you),
+    // Arqo announces itself and receives the file directly; elsewhere the person pastes it.
+    let pop = null; try { pop = window.open(ARQO_URL, '_blank'); } catch {}
+    Object.assign(ARQO_HAND, {pop, blob: csv(), name});
+  }
+  if (copied) arqoNote(SECURE ? AQ.copiedNote.replace('In Arqo,', 'Open Arqo,') : AQ.copiedNote, save);
+  else arqoNote('Arqo is opening. Copying was not allowed here, so save the report as a file and open it in Arqo.', save);
 }
 window.addEventListener('message', async e => {
   const h = ARQO_HAND, d = e.data;
   if (!h.pop || !d || d.type !== 'arqo:ready' || !e.source) return;
   let ours = e.source === h.pop; try { ours = ours || e.source.top === h.pop; } catch {}
   if (!ours) return;   // only the Arqo window this page opened gets the file
-  h.pop = null; clearTimeout(h.t);
+  h.pop = null;
   e.source.postMessage({type: 'arqo:file', name: h.name, from: 'Miyar', bytes: await h.blob.arrayBuffer()}, '*');
   arqoNote(`Opened ${h.name} in Arqo, in another tab. From there, upload any sheet of your own.`);
+  AQ.copiedNote = '';
 });
 function arqoMsgs(r){
   let set, sets = [];
